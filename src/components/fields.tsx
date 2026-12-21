@@ -57,6 +57,8 @@ interface TemplateFieldProps {
   required?: boolean;
   error?: string | undefined;
   disabled: DisabledValues;
+  /** For a repeatable group alone in a section of the same name. */
+  hideLegend?: boolean;
 }
 
 const SELECTS: Partial<Record<TemplateKey, { list: readonly string[]; off: keyof DisabledValues | null }>> = {
@@ -69,7 +71,7 @@ const SELECTS: Partial<Record<TemplateKey, { list: readonly string[]; off: keyof
 };
 
 /** One template field group, rendered the same way in the template editor and on Add item. */
-export function TemplateField({ k, values, onChange, idPrefix, tagged, required, error, disabled }: TemplateFieldProps) {
+export function TemplateField({ k, values, onChange, idPrefix, tagged, required, error, disabled, hideLegend }: TemplateFieldProps) {
   const id = `${idPrefix}-${k}`;
   const label = FIELD_LABELS[k];
   const shell = (control: (d: string | undefined) => ReactNode, hint?: string) => (
@@ -103,10 +105,10 @@ export function TemplateField({ k, values, onChange, idPrefix, tagged, required,
         </div>
       );
     case "statCodes":
-      return <PickList id={id} label={label} tagged={tagged} list={STAT_CODES} values={values.statCodes} onChange={(v) => onChange("statCodes", v)} />;
+      return <PickList id={id} label={label} tagged={tagged} hideLegend={hideLegend} list={STAT_CODES} values={values.statCodes} onChange={(v) => onChange("statCodes", v)} />;
     case "adminNotes":
       return (
-        <RowList id={id} label={label} tagged={tagged} addLabel="Add administrative note" rows={values.adminNotes}
+        <RowList id={id} label={label} tagged={tagged} hideLegend={hideLegend} addLabel="Add administrative note" rows={values.adminNotes}
           onChange={(rows) => onChange("adminNotes", rows)} blank={() => ""}
           render={(row, i, set) => (
             <input type="text" aria-label={`Administrative note ${i + 1}`} value={row} onChange={(e) => set(e.target.value)} />
@@ -114,7 +116,7 @@ export function TemplateField({ k, values, onChange, idPrefix, tagged, required,
       );
     case "itemNotes":
       return (
-        <RowList id={id} label={label} tagged={tagged} addLabel="Add note" rows={values.itemNotes}
+        <RowList id={id} label={label} tagged={tagged} hideLegend={hideLegend} addLabel="Add note" rows={values.itemNotes}
           onChange={(rows) => onChange("itemNotes", rows)} blank={() => ({ type: "Note", text: "", staffOnly: false })}
           render={(row, i, set) => (
             <>
@@ -128,7 +130,7 @@ export function TemplateField({ k, values, onChange, idPrefix, tagged, required,
       );
     case "circNotes":
       return (
-        <RowList id={id} label={label} tagged={tagged} addLabel="Add check in / check out note" rows={values.circNotes}
+        <RowList id={id} label={label} tagged={tagged} hideLegend={hideLegend} addLabel="Add check in / check out note" rows={values.circNotes}
           onChange={(rows) => onChange("circNotes", rows)} blank={() => ({ type: "Check in" as CircNoteType, text: "", staffOnly: true })}
           render={(row, i, set) => (
             <>
@@ -143,7 +145,7 @@ export function TemplateField({ k, values, onChange, idPrefix, tagged, required,
       );
     case "electronicAccess":
       return (
-        <RowList id={id} label={label} tagged={tagged} addLabel="Add electronic access" rows={values.electronicAccess}
+        <RowList id={id} label={label} tagged={tagged} hideLegend={hideLegend} addLabel="Add electronic access" rows={values.electronicAccess}
           onChange={(rows) => onChange("electronicAccess", rows)} blank={() => ({ relationship: "Resource", uri: "", linkText: "" })}
           render={(row, i, set) => (
             <>
@@ -160,6 +162,13 @@ export function TemplateField({ k, values, onChange, idPrefix, tagged, required,
   }
 }
 
+/** hidden: the section heading already says the same, so the legend is kept for screen readers only. */
+function Legend({ id, label, tagged, hidden }: { id: string; label: string; tagged?: boolean | undefined; hidden?: boolean | undefined }) {
+  const tag = tagged ? <span className="tag" id={`${id}-tag`}>From template</span> : null;
+  if (hidden) return <><legend className="sr-only">{label}</legend>{tag && <div className="tagline">{tag}</div>}</>;
+  return <legend className="l">{label}{tag}</legend>;
+}
+
 function StaffOnly({ checked, label, onChange }: { checked: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
     <label className="inline">
@@ -169,16 +178,16 @@ function StaffOnly({ checked, label, onChange }: { checked: boolean; label: stri
 }
 
 interface RowListProps<T> {
-  id: string; label: string; tagged?: boolean | undefined; addLabel: string; rows: T[];
+  id: string; label: string; tagged?: boolean | undefined; hideLegend?: boolean | undefined; addLabel: string; rows: T[];
   onChange: (rows: T[]) => void; blank: () => T;
   render: (row: T, i: number, set: (v: T) => void) => ReactNode;
 }
 
 /** A repeatable group (notes, electronic access) with Add and Remove buttons. */
-function RowList<T>({ id, label, tagged, addLabel, rows, onChange, blank, render }: RowListProps<T>) {
+function RowList<T>({ id, label, tagged, hideLegend, addLabel, rows, onChange, blank, render }: RowListProps<T>) {
   return (
     <fieldset className={"fld rows" + (tagged ? " filled" : "")} id={id} aria-describedby={tagged ? `${id}-tag` : undefined}>
-      <legend className="l">{label}{tagged && <span className="tag" id={`${id}-tag`}>From template</span>}</legend>
+      <Legend id={id} label={label} tagged={tagged} hidden={hideLegend} />
       {rows.length === 0 && <div className="hint">None</div>}
       {rows.map((row, i) => (
         <div className="rowline" key={i}>
@@ -193,15 +202,15 @@ function RowList<T>({ id, label, tagged, addLabel, rows, onChange, blank, render
 }
 
 /** Multi-value pick from a reference list, never typed (R3). */
-function PickList({ id, label, tagged, list, values, onChange }: {
-  id: string; label: string; tagged?: boolean | undefined; list: readonly string[]; values: string[]; onChange: (v: string[]) => void;
+function PickList({ id, label, tagged, hideLegend, list, values, onChange }: {
+  id: string; label: string; tagged?: boolean | undefined; hideLegend?: boolean | undefined; list: readonly string[]; values: string[]; onChange: (v: string[]) => void;
 }) {
   const [pick, setPick] = useState("");
   const selId = useId();
   const left = list.filter((v) => !values.includes(v));
   return (
     <fieldset className={"fld rows" + (tagged ? " filled" : "")} id={id} aria-describedby={tagged ? `${id}-tag` : undefined}>
-      <legend className="l">{label}{tagged && <span className="tag" id={`${id}-tag`}>From template</span>}</legend>
+      <Legend id={id} label={label} tagged={tagged} hidden={hideLegend} />
       {values.length === 0 && <div className="hint">None</div>}
       {values.map((v) => (
         <div className="rowline" key={v}>

@@ -128,10 +128,10 @@ export function seedData(): AppData {
         materialType: "book", copyNumber: "1", pieces: "1", permLoan: "Reading room",
         permLocation: "Gorgas Library > Reference",
       }),
-      tpl("t4", "Sam – monographs", "Option 3: Sam's own template", {
+      tpl("t4", "Print monographs (Sam)", "Sam's named template", {
         materialType: "book", copyNumber: "1", pieces: "1", permLoan: "Can circulate", statCodes: ["books - Book, print"],
       }),
-      tpl("t5", "Alex – media", "Option 3: Alex's own template", {
+      tpl("t5", "Video and audio (Alex)", "Alex's named template", {
         materialType: "video recording", copyNumber: "1", pieces: "1", permLoan: "Short term (3 days)",
       }),
     ],

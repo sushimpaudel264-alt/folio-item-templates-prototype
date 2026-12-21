@@ -6,7 +6,7 @@ import type {
 } from "../domain/types";
 import { loadSaved, save } from "./persist";
 
-export type DemoPage = "walkthrough" | "coverage" | "decisions" | "scope" | "notProven" | "controls";
+export type DemoPage = "walkthrough" | "coverage" | "decisions" | "scope" | "limits" | "controls";
 
 export type Screen =
   | { name: "settings" }
@@ -27,7 +27,12 @@ export interface State {
   toast: Toast | null;
   /** Template id asked for while the switch dialog is open ("" means None). */
   pendingSwitch: string | null;
+  /** Presenter mode: shows the walkthrough bar and presenter notes (R10). */
   presenter: boolean;
+  /** Index into WALKTHROUGH of the step the presenter is on. */
+  step: number;
+  /** The Demo menu can be hidden so the screens look like plain Inventory. */
+  demoMenu: boolean;
 }
 
 function initial(): State {
@@ -36,6 +41,8 @@ function initial(): State {
     data: saved?.data ?? seedData(),
     persona: saved?.persona ?? "sam",
     presenter: saved?.presenter ?? false,
+    step: saved?.step ?? 0,
+    demoMenu: saved?.demoMenu ?? true,
     screen: { name: "instance" },
     draft: null, form: null, toast: null, pendingSwitch: null,
   };
@@ -46,7 +53,7 @@ const listeners = new Set<() => void>();
 
 function set(patch: Partial<State>): void {
   state = { ...state, ...patch };
-  save({ data: state.data, persona: state.persona, presenter: state.presenter });
+  save({ data: state.data, persona: state.persona, presenter: state.presenter, step: state.step, demoMenu: state.demoMenu });
   listeners.forEach((fn) => fn());
 }
 
@@ -68,13 +75,19 @@ export function switchPersona(id: PersonaId): void {
   set({ persona: id, screen, form: null, draft: null, pendingSwitch: null, toast: null });
 }
 export function setPresenter(on: boolean): void { set({ presenter: on }); }
+export function setDemoMenu(on: boolean): void {
+  set({ demoMenu: on, screen: !on && state.screen.name === "demo" ? { name: "instance" } : state.screen });
+}
+export function setStep(step: number): void { set({ step }); }
 export function setMode(mode: AssignmentMode): void { set({ data: L.setMode(state.data, mode) }); }
 export function toggleDisabled(list: keyof DisabledValues, value: string): void {
   set({ data: L.toggleDisabled(state.data, list, value) });
 }
 export function resetDemo(): void {
-  set({ data: seedData(), persona: "sam", screen: { name: "instance" }, draft: null, form: null, pendingSwitch: null, toast: { text: "Demo reset to the starting sample data.", kind: "info" } });
+  set({ data: seedData(), persona: "sam", step: 0, screen: { name: "instance" }, draft: null, form: null, pendingSwitch: null, toast: { text: "Demo reset to the starting sample data.", kind: "info" } });
 }
+/** Walkthrough step 1: Sam without a default, so Add item opens blank as it does today. */
+export function clearDefaultForSam(): void { set({ data: L.setDefault(state.data, "sam", "") }); }
 /** Walkthrough catch-up: adds the step 2 template if the presenter skipped it, and makes it Sam's default. */
 export function ensureMonographForSam(): void {
   let data = state.data;

@@ -3,7 +3,7 @@ import type { AppData, PersonaId } from "../domain/types";
 
 const KEY = "item-templates-demo:v2";
 
-export interface Saved { data: AppData; persona: PersonaId; presenter: boolean }
+export interface Saved { data: AppData; persona: PersonaId; presenter: boolean; step: number; demoMenu: boolean }
 
 const isPersona = (x: unknown): x is PersonaId => x === "maria" || x === "sam" || x === "alex";
 
@@ -17,7 +17,10 @@ export function loadSaved(): Saved | null {
     const o = parsed as Record<string, unknown>;
     const data = sanitizeData(o.data);
     if (!data) return null;
-    return { data, persona: isPersona(o.persona) ? o.persona : "sam", presenter: o.presenter === true };
+    return {
+      data, persona: isPersona(o.persona) ? o.persona : "sam", presenter: o.presenter === true,
+      step: typeof o.step === "number" ? o.step : 0, demoMenu: o.demoMenu !== false,
+    };
   } catch {
     return null;
   }

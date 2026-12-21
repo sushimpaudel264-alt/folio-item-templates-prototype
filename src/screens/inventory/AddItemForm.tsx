@@ -21,9 +21,9 @@ export function AddItemForm() {
   }, [form?.errors]);
   if (!form) return null;
 
-  const tf = (k: TemplateKey, required = false) => (
+  const tf = (k: TemplateKey, required = false, hideLegend = false) => (
     <TemplateField key={k} k={k} values={form.values} onChange={S.editField} idPrefix="a" tagged={form.from[k] === true}
-      required={required} error={k === "materialType" || k === "permLoan" ? form.errors[k] : undefined} disabled={data.disabled} />
+      required={required} hideLegend={hideLegend} error={k === "materialType" || k === "permLoan" ? form.errors[k] : undefined} disabled={data.disabled} />
   );
   const copy = (k: keyof CopyFields, after?: React.ReactNode) => (
     <CopyInput key={k} id={`a-${k}`} label={COPY_LABELS[k]} value={form.copy[k]} onChange={(v) => S.setCopyField(k, v)} after={after} />
@@ -106,7 +106,7 @@ export function AddItemForm() {
           </div>
         </Section>
 
-        <Section title="Item notes"><div className="row">{tf("itemNotes")}</div></Section>
+        <Section title="Item notes"><div className="row">{tf("itemNotes", false, true)}</div></Section>
 
         <Section title="Loan and availability">
           <div className="row">
@@ -120,7 +120,7 @@ export function AddItemForm() {
           <div className="row">{tf("permLocation")}{tf("tempLocation")}</div>
         </Section>
 
-        <Section title="Electronic access"><div className="row">{tf("electronicAccess")}</div></Section>
+        <Section title="Electronic access"><div className="row">{tf("electronicAccess", false, true)}</div></Section>
 
         <div className="foot">
           <button type="button" className="btn" onClick={() => S.go({ name: "instance" })}>Cancel</button>

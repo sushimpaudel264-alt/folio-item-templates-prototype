@@ -50,7 +50,8 @@ export function TemplateEditor() {
             {sec.hint && <p className="hint">{sec.hint}</p>}
             <div className="row">
               {sec.keys.map((k) => (
-                <TemplateField key={k} k={k} values={draft} onChange={S.setDraftField} idPrefix="e" disabled={data.disabled} />
+                <TemplateField key={k} k={k} values={draft} onChange={S.setDraftField} idPrefix="e" disabled={data.disabled}
+                  hideLegend={sec.keys.length === 1} />
               ))}
             </div>
           </section>

@@ -5,7 +5,7 @@ import * as S from "../../state/store";
 export const holdingsLabel = (h: { location: string; callNumber: string }) => `Holdings: ${h.location} > ${h.callNumber}`;
 
 export function InstanceView() {
-  const { data, toast } = S.useAppState();
+  const { data, toast, presenter } = S.useAppState();
   const { instance, holdings } = data;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -48,7 +48,7 @@ export function InstanceView() {
             </table>
           </div>
         </div>
-        <p className="hint">This screen works as it does today: find the instance, then click Add item on the right holdings record. Select a barcode to open the item.</p>
+        {presenter && <p className="presenter">Presenter note: this screen is unchanged from today. Staff open the instance and click Add item on the right holdings record.</p>}
       </Card>
     </div>
   );
