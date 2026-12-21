@@ -68,6 +68,13 @@ export const FIELD_LABELS: Record<TemplateKey, string> = {
   permLocation: "Permanent location", tempLocation: "Temporary location", electronicAccess: "Electronic access",
 };
 
+export const COPY_LABELS: Record<keyof CopyFields, string> = {
+  accessionNumber: "Accession number", itemIdentifier: "Item identifier", formerIds: "Former identifiers",
+  callNumber: "Call number", enumeration: "Enumeration", chronology: "Chronology", volume: "Volume",
+  yearCaption: "Year, caption", displaySummary: "Display summary", missingPieces: "Missing pieces",
+  missingPiecesDate: "Date of missing pieces", damagedStatus: "Item damaged status",
+};
+
 /** Proposed permission names. Not verified against any FOLIO release. */
 export const PERMISSIONS = [
   { who: "Cataloging managers", can: "Create, edit, duplicate and delete item templates", name: "Settings (Inventory): Manage item templates" },

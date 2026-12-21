@@ -4,17 +4,19 @@ import type { Toast } from "../state/store";
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Modal dialog: traps focus, closes on Escape, returns focus to where it was (R8, R17). */
-export function Dialog({ title, children, onCancel, footer }: {
-  title: string; children: ReactNode; onCancel: () => void; footer: ReactNode;
+/** returnFocusId: where focus goes on close, when that is not the element that had focus on open. */
+export function Dialog({ title, children, onCancel, footer, returnFocusId }: {
+  title: string; children: ReactNode; onCancel: () => void; footer: ReactNode; returnFocusId?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId(), bodyId = useId();
   useEffect(() => {
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const opener = (returnFocusId ? document.getElementById(returnFocusId) : null)
+      ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const first = box.current?.querySelector<HTMLElement>("[data-autofocus]") ?? box.current?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
     return () => { if (opener?.isConnected) opener.focus(); };
-  }, []);
+  }, [returnFocusId]);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") { e.preventDefault(); onCancel(); return; }
     if (e.key !== "Tab" || !box.current) return;

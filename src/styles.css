@@ -58,7 +58,7 @@ td.right{text-align:right}
 .wrap{overflow-wrap:anywhere}
 .badge{display:inline-block;background:var(--tag);color:var(--tagink);border-radius:4px;padding:1px 7px;font-size:12px}
 
-label.l,legend.l{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
+label.l,legend.l,div.l{display:block;font-weight:600;font-size:13px;margin-bottom:3px}
 .req{color:var(--err)}
 input[type=text],select,textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
 input.ft,select.ft{border-left:4px solid var(--pri)}
@@ -108,3 +108,27 @@ p.hint{margin:0 0 10px}
 .modal .box{background:var(--card);border-radius:12px;padding:20px;max-width:480px;width:100%;max-height:90vh;overflow:auto}
 .modal h2{font-size:17px;margin:0 0 8px}
 .foot{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+
+/* Inventory */
+.h3{font-size:14px;margin:0;font-weight:650}
+.linkbtn.plain{font-weight:600;color:var(--pri)}
+.ro{margin:4px 0 0;padding:7px 0}
+.subheader{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.subheader>*{flex:1 1 280px}
+.tplmenu{max-width:380px}
+.tplrow{display:flex;align-items:center;gap:6px}
+.tplrow .l{margin:0}
+.info{width:22px;height:22px;border-radius:50%;border:1px solid var(--pri);background:var(--card);color:var(--pri);font-weight:700;font-size:12px;line-height:1;cursor:pointer;padding:0;font-family:Georgia,serif}
+.infobox{background:var(--info);color:var(--infoink);border-radius:6px;padding:8px 10px;font-size:13px;margin:8px 0 0}
+.presenter{background:var(--info);color:var(--infoink);border-left:4px solid var(--pri);border-radius:6px;padding:8px 12px;margin:0;font-size:13.5px}
+.errsum{background:var(--card);border:2px solid var(--err);border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.errsum ul{margin:6px 0 0;padding-left:20px}
+.errsum a{color:var(--err)}
+.choices{padding-left:20px}
+.choices li{margin-bottom:6px}
+.dl{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:6px 14px;margin:0}
+.dl dt{font-weight:600;color:var(--mut)}
+.dl dd{margin:0}
+@media (max-width:560px){.dl{grid-template-columns:1fr}.dl dd{margin-bottom:6px}}
+.marc{background:var(--info);color:var(--infoink);padding:10px;border-radius:6px;overflow-x:auto;font-size:12.5px}
+summary{cursor:pointer;color:var(--pri);margin-top:10px}
