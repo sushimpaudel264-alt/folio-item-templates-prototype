@@ -1,0 +1,10 @@
+{
+  "name": "folio-item-templates-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p .",
+    "test": "bun test",
+    "build": "bun build src/main.ts --outfile dist/app.js --target browser && cp src/styles.css dist/styles.css && cp index.html dist/index.html"
+  }
+}
