@@ -146,6 +146,8 @@ export interface AddForm {
   notice: string;
   /** One line per template value left blank because it is disabled (R15). */
   warnings: string[];
+  /** Set after Save & keep editing: later saves update this item instead of adding one. */
+  savedHrid: string | null;
 }
 
 export type ApplyMode = "all" | "untouched";

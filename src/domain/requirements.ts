@@ -73,7 +73,7 @@ export const REQUIREMENTS: readonly Requirement[] = [
   {
     id: "R11", text: "The form's usual checks still apply: material type and permanent loan type are required; barcodes must be unique.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Add item: save with a duplicate barcode (step 5)",
-    tests: ["R11: requires material type and permanent loan type", "R11: rejects a duplicate barcode but allows a blank one"],
+    tests: ["R11: requires material type and permanent loan type", "R11: rejects a duplicate barcode but allows a blank one", "R11: a second save after Save & keep editing updates the same item"],
   },
   {
     id: "R12", text: "FOLIO's number generator buttons for barcode and accession number keep working on a pre-filled form.",

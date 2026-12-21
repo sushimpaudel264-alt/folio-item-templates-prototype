@@ -1,8 +1,15 @@
+import { Shell } from "./components/Shell";
+import { TemplateEditor } from "./screens/settings/TemplateEditor";
+import { TemplateList } from "./screens/settings/TemplateList";
+import { useAppState } from "./state/store";
+
 export function App() {
+  const { screen } = useAppState();
   return (
-    <>
-      <div className="demo" role="note">Prototype with sample data. Looks like FOLIO Inventory but is not FOLIO. Nothing is saved to a real system.</div>
-      <main id="app"><h1>Item templates prototype</h1><p>The screens are being rebuilt in React (work package 2).</p></main>
-    </>
+    <Shell>
+      {screen.name === "settings" && <TemplateList />}
+      {screen.name === "editor" && <TemplateEditor />}
+      {screen.name !== "settings" && screen.name !== "editor" && <p>This screen is rebuilt in work package 3.</p>}
+    </Shell>
   );
 }

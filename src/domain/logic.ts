@@ -73,7 +73,7 @@ export function applyTemplate(
 export function blankForm(): AddForm {
   return {
     tplId: "", barcode: "", copy: emptyCopyFields(), values: emptyTemplateFields(),
-    from: {}, dirty: {}, errors: {}, notice: "", warnings: [],
+    from: {}, dirty: {}, errors: {}, notice: "", warnings: [], savedHrid: null,
   };
 }
 
@@ -122,7 +122,7 @@ export function validateItem(form: AddForm, existing: readonly SavedItem[]): Par
   if (!form.values.materialType) errors.materialType = "Please select a value";
   if (!form.values.permLoan) errors.permLoan = "Please select a value";
   const barcode = form.barcode.trim();
-  if (barcode && existing.some((i) => i.barcode === barcode)) {
+  if (barcode && existing.some((i) => i.barcode === barcode && i.hrid !== form.savedHrid)) {
     errors.barcode = "Barcode already exists. Barcodes must be unique.";
   }
   return errors;
@@ -144,10 +144,17 @@ export type SaveResult =
   | { ok: true; data: AppData; item: SavedItem }
   | { ok: false; errors: Partial<Record<FormErrorKey, string>> };
 
-/** Adds the item under the holdings. The instance and holdings objects are passed through untouched (R16). */
+/**
+ * Adds the item under the holdings, or updates it after Save & keep editing.
+ * The instance and holdings objects are passed through untouched (R16).
+ */
 export function saveItem(data: AppData, form: AddForm): SaveResult {
   const errors = validateItem(form, data.items);
   if (Object.keys(errors).length > 0) return { ok: false, errors };
+  if (form.savedHrid) {
+    const item = { ...buildItem(form, 0, data.holdings.id), hrid: form.savedHrid };
+    return { ok: true, item, data: { ...data, items: data.items.map((i) => (i.hrid === item.hrid ? item : i)) } };
+  }
   const item = buildItem(form, data.nextItem, data.holdings.id);
   return { ok: true, item, data: { ...data, items: [...data.items, item], nextItem: data.nextItem + 1 } };
 }

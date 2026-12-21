@@ -126,3 +126,15 @@ describe("saved items", () => {
     expect(r.data.items).toContainEqual(r.item);
   });
 });
+
+describe("Save & keep editing", () => {
+  test("R11: a second save after Save & keep editing updates the same item", () => {
+    const first = L.saveItem(data, prefilled());
+    if (!first.ok) throw new Error("save failed");
+    const again = L.saveItem(first.data, { ...prefilled(), copy: { ...prefilled().copy, volume: "v.2" }, savedHrid: first.item.hrid });
+    if (!again.ok) throw new Error("second save failed");
+    expect(again.data.items.length).toBe(first.data.items.length);
+    expect(again.item.hrid).toBe(first.item.hrid);
+    expect(again.data.items.at(-1)?.volume).toBe("v.2");
+  });
+});
