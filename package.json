@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "e2e": "playwright test",
-    "coverage-doc": "node scripts/gen-coverage.mjs"
+    "coverage-doc": "node scripts/gen-coverage.mjs",
+    "check-dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

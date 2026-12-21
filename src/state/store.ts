@@ -50,8 +50,12 @@ function initial(): State {
 
 let state: State = initial();
 const listeners = new Set<() => void>();
+/** False until the user first changes screen, so the first page load leaves focus alone (skip link first). */
+let navigated = false;
+export const hasNavigated = (): boolean => navigated;
 
 function set(patch: Partial<State>): void {
+  if (patch.screen) navigated = true;
   state = { ...state, ...patch };
   save({ data: state.data, persona: state.persona, presenter: state.presenter, step: state.step, demoMenu: state.demoMenu });
   listeners.forEach((fn) => fn());

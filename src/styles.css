@@ -72,7 +72,7 @@ main{max-width:1120px;margin:0 auto;padding:16px 14px 48px}
 
 /* Forms */
 label.l,legend.l,div.l{display:block;font-weight:600;font-size:13px;margin-bottom:3px;padding:0}
-.req{color:var(--err)}
+.req{color:var(--err);margin-left:.25em}
 input[type=text],select,textarea{width:100%;padding:5px 8px;min-height:32px;border:1px solid var(--line2);border-radius:4px;background:var(--card)}
 input.ft,select.ft{border-left:4px solid var(--pri)}
 [aria-invalid=true]{border-color:var(--err)}
@@ -183,4 +183,8 @@ td.nowrap details[open]{white-space:normal;min-width:220px}
   .nav li{flex:0 0 auto}
   .nav button,.navoff{width:auto}
   .phase{display:inline;padding:0 8px 0 0}
+}
+/* A wrapping "From template" tag must not push one control below its neighbours. */
+@media (max-width:900px){
+  .row:has(.tag)>.fld>label.l{min-height:2.9em;display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-end}
 }

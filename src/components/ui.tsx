@@ -15,7 +15,8 @@ export function Dialog({ title, children, onCancel, footer, returnFocusId }: {
       ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     const first = box.current?.querySelector<HTMLElement>("[data-autofocus]") ?? box.current?.querySelector<HTMLElement>(FOCUSABLE);
     first?.focus();
-    return () => { if (opener?.isConnected) opener.focus(); };
+    // If the opener is gone (the row was deleted), focus the main region rather than losing focus.
+    return () => { (opener?.isConnected ? opener : document.getElementById("main"))?.focus(); };
   }, [returnFocusId]);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") { e.preventDefault(); onCancel(); return; }

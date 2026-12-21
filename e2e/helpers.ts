@@ -1,0 +1,55 @@
+import { test as base, expect, type Page } from "@playwright/test";
+
+/** Every test fails if the page logs an error or throws. */
+export const test = base.extend<{ consoleErrors: string[] }>({
+  consoleErrors: [async ({ page }, use) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    await use(errors);
+    expect(errors, "console errors").toEqual([]);
+  }, { auto: true }],
+});
+export { expect };
+
+export async function fresh(page: Page): Promise<void> {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+}
+export const signInAs = (page: Page, who: "maria" | "sam" | "alex") => page.locator("#persona").selectOption(who);
+export const nav = (page: Page, name: "Inventory" | "Settings" | "Demo") =>
+  page.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).click();
+export async function demoPage(page: Page, name: string): Promise<void> {
+  await nav(page, "Demo");
+  await page.getByRole("navigation", { name: "Demo" }).getByRole("button", { name }).click();
+}
+export async function openAddItem(page: Page): Promise<void> {
+  await nav(page, "Inventory");
+  await page.getByRole("button", { name: "Add item" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Add item" })).toBeVisible();
+}
+export const tagOf = (page: Page, id: string) => page.locator(`label[for="${id}"] .tag, #${id} .tag`);
+
+/** Demo step 2: Maria creates Gorgas monograph with only five values. */
+export async function createMonograph(page: Page): Promise<void> {
+  await signInAs(page, "maria");
+  await nav(page, "Settings");
+  await page.getByRole("button", { name: "New" }).click();
+  await page.locator("#e-name").fill("Gorgas monograph");
+  await page.locator("#e-materialType").selectOption("book");
+  await page.locator("#e-copyNumber").fill("1");
+  await page.locator("#e-pieces").fill("1");
+  await page.locator("#e-permLoan").selectOption("Can circulate");
+  await page.getByRole("button", { name: "Save & close" }).click();
+  await expect(page.locator(".toast")).toContainText("Template created.");
+}
+
+/** Demo step 3 setup: Sam makes Gorgas monograph their default. */
+export async function samDefaultMonograph(page: Page): Promise<void> {
+  await createMonograph(page);
+  await signInAs(page, "sam");
+  await page.getByRole("button", { name: "Actions for Gorgas monograph" }).click();
+  await page.getByRole("menuitem", { name: "Set as my default" }).click();
+  await expect(page.locator(".toast")).toContainText("is now your default");
+}

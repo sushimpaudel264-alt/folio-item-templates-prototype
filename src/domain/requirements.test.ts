@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
-import { REQUIREMENTS, requirementsMarkdown } from "./requirements";
+import { REQUIREMENTS, SCREEN_BEHAVIOURS, requirementsMarkdown } from "./requirements";
 
 const root = join(import.meta.dirname, "..", "..");
 
@@ -12,7 +12,8 @@ function testSources(dir: string): string[] {
     return /\.(test|spec)\.tsx?$/.test(e.name) ? [readFileSync(p, "utf8")] : [];
   });
 }
-const allTestText = [...testSources(join(root, "src")), ...testSources(join(root, "e2e"))].join("\n");
+const unitText = testSources(join(root, "src")).join("\n");
+const e2eText = testSources(join(root, "e2e")).join("\n");
 
 describe("requirements coverage source", () => {
   test("lists every requirement R1 to R19 exactly once", () => {
@@ -22,13 +23,24 @@ describe("requirements coverage source", () => {
     const bare = REQUIREMENTS.filter((r) => r.status === "Demonstrated" && r.tests.length === 0).map((r) => r.id);
     expect(bare).toEqual([]);
   });
-  test("every named test exists and starts with its requirement ID", () => {
+  test("every named test exists where it should and starts with its requirement ID", () => {
     for (const r of REQUIREMENTS) {
       for (const name of r.tests) {
-        expect(name.startsWith(`${r.id}:`) || name.startsWith("E2E"), `${r.id}: ${name}`).toBe(true);
-        expect(allTestText.includes(`"${name}"`), `missing test: ${name}`).toBe(true);
+        expect(name.startsWith(`${r.id}: `), `${r.id}: ${name}`).toBe(true);
+        expect(unitText.includes(`"${name}"`), `missing unit test: ${name}`).toBe(true);
+      }
+      for (const name of r.e2e) {
+        expect(name.startsWith(`${r.id}: e2e `), `${r.id}: ${name}`).toBe(true);
+        expect(e2eText.includes(`"${name}"`), `missing end-to-end test: ${name}`).toBe(true);
       }
     }
+  });
+  test("every Demonstrated screen behaviour names at least one end-to-end test", () => {
+    const missing = SCREEN_BEHAVIOURS.filter((id) => {
+      const r = REQUIREMENTS.find((x) => x.id === id);
+      return !r || r.e2e.length === 0;
+    });
+    expect(missing).toEqual([]);
   });
   test("phase 2 items are marked not built, and FOLIO-release testing cannot be shown", () => {
     const byId = new Map(REQUIREMENTS.map((r) => [r.id, r]));

@@ -19,7 +19,7 @@ const PAGES: readonly { page: DemoPage; label: string }[] = [
 export function DemoScreen({ page }: { page: DemoPage }) {
   const title = PAGES.find((p) => p.page === page)?.label ?? "Demo";
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, [page]);
+  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, [page]);
   return (
     <div>
       <h1 ref={heading} tabIndex={-1}>{title}</h1>

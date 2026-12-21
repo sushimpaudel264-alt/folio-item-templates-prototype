@@ -21,7 +21,7 @@ export function TemplateEditor() {
   const { draft, data } = S.useAppState();
   const nameRef = useRef<HTMLInputElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, []);
   useEffect(() => { if (draft?.nameError) nameRef.current?.focus(); }, [draft?.nameError]);
   if (!draft) return null;
 

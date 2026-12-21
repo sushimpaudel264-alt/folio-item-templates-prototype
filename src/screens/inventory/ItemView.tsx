@@ -20,7 +20,7 @@ function show(v: TemplateFields[TemplateKey]): string {
 export function ItemView({ hrid }: { hrid: string }) {
   const { data, toast } = S.useAppState();
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, [hrid]);
+  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, [hrid]);
   const item: SavedItem | undefined = data.items.find((i) => i.hrid === hrid);
   if (!item) {
     return (

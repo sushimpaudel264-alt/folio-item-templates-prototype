@@ -18,7 +18,7 @@ export function Coverage() {
         </ul>
         <p className="hint">
           Demonstrated means the behaviour can be seen in this prototype and at least one passing automated test checks it.
-          Test names are listed so they can be found in the code.
+          Unit tests check the rules in src/domain; end-to-end tests drive the built page in a browser. Test names are listed so they can be found in the code.
         </p>
       </Card>
       <Card title="R1 to R19">
@@ -40,12 +40,8 @@ export function Coverage() {
                   <td><span className={`status ${CLASS[r.status]}`}>{r.status}</span></td>
                   <td>{r.where}</td>
                   <td className="nowrap">
-                    {r.tests.length === 0 ? <span className="hint">None</span> : (
-                      <details>
-                        <summary>{r.tests.length} {r.tests.length === 1 ? "test" : "tests"}</summary>
-                        <ul className="plain small">{r.tests.map((t) => <li key={t}><code>{t}</code></li>)}</ul>
-                      </details>
-                    )}
+                    <TestList label="unit" names={r.tests} />
+                    <TestList label="end-to-end" names={r.e2e} />
                   </td>
                 </tr>
               ))}
@@ -54,5 +50,15 @@ export function Coverage() {
         </div>
       </Card>
     </>
+  );
+}
+
+function TestList({ label, names }: { label: string; names: readonly string[] }) {
+  if (names.length === 0) return <div className="hint">No {label} tests</div>;
+  return (
+    <details>
+      <summary>{names.length} {label}</summary>
+      <ul className="plain small">{names.map((t) => <li key={t}><code>{t}</code></li>)}</ul>
+    </details>
   );
 }

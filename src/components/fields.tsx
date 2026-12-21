@@ -25,7 +25,7 @@ export function FieldShell({ id, label, required, tagged, error, hint, children 
     <div className={"fld" + (tagged ? " filled" : "")}>
       <label className="l" htmlFor={id}>
         {label}
-        {required && <span className="req" aria-hidden="true"> *</span>}
+        {required && <span className="req" aria-hidden="true">*</span>}
         {required && <span className="sr-only"> (required)</span>}
         {tagged && <span className="tag" id={tagId}>From template</span>}
       </label>

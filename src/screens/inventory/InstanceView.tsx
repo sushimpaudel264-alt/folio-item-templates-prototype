@@ -8,7 +8,7 @@ export function InstanceView() {
   const { data, toast, presenter } = S.useAppState();
   const { instance, holdings } = data;
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { heading.current?.focus(); }, []);
+  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, []);
   const items = data.items.filter((i) => i.holdingsId === holdings.id);
 
   return (
