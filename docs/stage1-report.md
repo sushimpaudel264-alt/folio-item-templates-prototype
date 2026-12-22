@@ -197,6 +197,7 @@ The new end-to-end tests cover:
 
 ## Preview
 
+- **Public link (Stage 1 build): https://folio-item-templates-stage1.vercel.app.** This is a separate Vercel project (`folio-item-templates-stage1`) that serves the built `dist/index.html` from commit `f9955c6`. It is open without a login. Production of the original project is unchanged.
 - URL: https://folio-item-templates-prototype-mtzjcgkg4-sushimpaudel264-alt.vercel.app
 - Target: preview, status Ready. It serves this branch's build: checked with `vercel curl`, which finds the new `default-item-template` key in the bundle.
 - It is protected by Vercel's login. A public link needs deployment protection turned off, or a share link created in Vercel.
