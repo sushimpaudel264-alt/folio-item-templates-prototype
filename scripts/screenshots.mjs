@@ -15,21 +15,22 @@ const demo = async (p, page) => { await nav(p, "Demo"); await p.getByRole("navig
 async function createMonograph(p) {
   await as(p, "maria"); await nav(p, "Settings");
   await p.getByRole("button", { name: "New" }).click();
-  await p.locator("#e-name").fill("Gorgas monograph");
-  await p.locator("#e-desc").fill("Standard new book, Gorgas Library");
-  await p.locator("#e-materialType").selectOption("book");
-  await p.locator("#e-copyNumber").fill("1");
-  await p.locator("#e-pieces").fill("1");
-  await p.locator("#e-permLoan").selectOption("Can circulate");
+  await p.locator("#template-name").fill("Gorgas monograph");
+  await p.locator("#template-desc").fill("Standard new book, Gorgas Library");
+  await p.locator("#additem_materialType").selectOption({ label: "book" });
+  await p.locator("#additem_copynumber").fill("1");
+  await p.locator("#additem_numberofpieces").fill("1");
+  await p.locator("#additem_loanTypePerm").selectOption({ label: "Can circulate" });
   await p.getByRole("button", { name: "Save & close" }).click();
   await as(p, "sam"); await nav(p, "Settings");
+  await p.locator("#templates-list").getByRole("button", { name: "Gorgas monograph", exact: true }).click();
   await p.getByRole("button", { name: "Actions for Gorgas monograph" }).click();
   await p.getByRole("menuitem", { name: "Set as my default" }).click();
 }
 // Stripes panes finish laying out a moment after they mount; the form is ready once Barcode has focus.
 const openAdd = async (p) => {
   await nav(p, "Inventory"); await p.getByRole("button", { name: "Add item" }).click();
-  await p.waitForFunction(() => document.activeElement?.id === "a-barcode");
+  await p.waitForFunction(() => document.activeElement?.id === "additem_barcode");
 };
 // Stripes fades dialogs and callouts in, and panes register their sections after mounting; a short
 // pause lets each screen finish drawing before it is captured.
@@ -41,32 +42,46 @@ const SCREENS = [
   ["03-settings-manager", async (p) => { await as(p, "maria"); await nav(p, "Settings"); }],
   ["04-template-editor", async (p) => {
     await as(p, "maria"); await nav(p, "Settings"); await p.getByRole("button", { name: "New" }).click();
-    await p.locator("#e-name").fill("Gorgas monograph"); await p.locator("#e-materialType").selectOption("book");
-    await p.locator("#e-permLoan").selectOption("Can circulate");
+    await p.locator("#template-name").fill("Gorgas monograph"); await p.locator("#additem_materialType").selectOption({ label: "book" });
+    await p.locator("#additem_loanTypePerm").selectOption({ label: "Can circulate" });
   }],
   ["05-settings-cataloger", async (p) => { await createMonograph(p); }],
-  ["06-add-item-prefilled", async (p) => { await createMonograph(p); await openAdd(p); await p.locator("#a-barcode").fill("31234005679015"); }],
+  ["06-add-item-prefilled", async (p) => { await createMonograph(p); await openAdd(p); await p.locator("#additem_barcode").fill("31234005679015"); }],
   ["07-add-item-presenter", async (p) => {
     await createMonograph(p); await demo(p, "Walkthrough"); await p.locator("#presenter").check(); await openAdd(p);
   }],
   ["08-switch-dialog", async (p) => {
-    await createMonograph(p); await openAdd(p); await p.locator("#a-copyNumber").fill("2");
-    await p.locator("#a-template").selectOption({ label: "Gorgas DVD" });
+    await createMonograph(p); await openAdd(p); await p.locator("#additem_copynumber").fill("2");
+    await p.locator("#additem_template").selectOption({ label: "Gorgas DVD" });
     await p.getByRole("dialog").waitFor();
   }],
   ["09-validation-errors", async (p) => {
-    await createMonograph(p); await openAdd(p); await p.locator("#a-barcode").fill("31234005678900");
+    await createMonograph(p); await openAdd(p); await p.locator("#additem_barcode").fill("31234005678900");
     await p.getByRole("button", { name: "Save & close" }).click();
   }],
   ["10-saved-item", async (p) => {
-    await createMonograph(p); await openAdd(p); await p.locator("#a-barcode").fill("31234005679015");
-    await p.locator("#a-volume").fill("c.2");
+    await createMonograph(p); await openAdd(p); await p.locator("#additem_barcode").fill("31234005679015");
+    await p.locator("#additem_volume").fill("c.2");
     await p.getByRole("button", { name: "Save & close" }).click();
     await p.getByRole("button", { name: "31234005679015" }).click();
   }],
-  ["11-disabled-value", async (p) => {
+  ["11-deleted-loan-type", async (p) => {
     await demo(p, "Demo controls"); await p.getByRole("checkbox", { name: "Reading room" }).check();
-    await openAdd(p); await p.locator("#a-template").selectOption({ label: "Reference book" });
+    await openAdd(p); await p.locator("#additem_template").selectOption({ label: "Reference book" });
+  }],
+  ["11b-inactive-location-confirm", async (p) => {
+    await demo(p, "Demo controls"); await p.getByRole("checkbox", { name: "Gorgas Library > Reference" }).check();
+    await openAdd(p); await p.locator("#additem_permanentlocation").click();
+    await p.getByRole("option", { name: "Gorgas Library > Reference (Inactive)" }).click();
+    await p.getByRole("dialog").waitFor();
+  }],
+  ["11c-unsaved-changes", async (p) => {
+    await openAdd(p); await p.locator("#additem_copynumber").fill("2");
+    await p.getByRole("button", { name: "Cancel" }).click(); await p.getByRole("dialog").waitFor();
+  }],
+  ["11d-settings-detail", async (p) => {
+    await as(p, "maria"); await nav(p, "Settings");
+    await p.locator("#templates-list").getByRole("button", { name: "Gorgas DVD", exact: true }).click();
   }],
   ["12-demo-walkthrough", (p) => demo(p, "Walkthrough")],
   ["13-demo-coverage", (p) => demo(p, "Requirements coverage")],

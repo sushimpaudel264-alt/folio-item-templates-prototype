@@ -1,44 +1,65 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { callout, demoPage, errorSummary, expect, fresh, nav, openAddItem, samDefaultMonograph, signInAs, test } from "./helpers";
+import { callout, demoPage, errorSummary, expect, fresh, nav, openAddItem, samDefaultMonograph, signInAs, templateActions, test } from "./helpers";
+
+const switchDialog = async (p: Page) => {
+  await samDefaultMonograph(p); await openAddItem(p); await p.locator("#additem_copynumber").fill("2");
+  await p.locator("#additem_template").selectOption({ label: "Gorgas DVD" });
+  await expect(p.getByRole("dialog")).toBeVisible();
+};
+const unsavedDialog = async (p: Page) => {
+  await openAddItem(p); await p.locator("#additem_copynumber").fill("2");
+  await p.getByRole("button", { name: "Cancel" }).click();
+  await expect(p.getByRole("dialog")).toBeVisible();
+};
+const inactiveDialog = async (p: Page) => {
+  await demoPage(p, "Demo controls"); await p.getByRole("checkbox", { name: "Gorgas Library > Reference" }).check();
+  await openAddItem(p); await p.locator("#additem_permanentlocation").click();
+  await p.getByRole("option", { name: "Gorgas Library > Reference (Inactive)" }).click();
+  await expect(p.getByRole("dialog")).toBeVisible();
+};
+const deleteDialog = async (p: Page) => {
+  await signInAs(p, "maria"); await nav(p, "Settings");
+  await templateActions(p, "Gorgas DVD");
+  await p.getByRole("menuitem", { name: "Delete" }).click();
+  await expect(p.getByRole("dialog")).toBeVisible();
+};
 
 const SCREENS: readonly [string, (p: Page) => Promise<void>][] = [
   ["Instance", async () => {}],
   ["Add item, blank", openAddItem],
   ["Add item, pre-filled", async (p) => { await samDefaultMonograph(p); await openAddItem(p); }],
-  ["Add item, switch dialog", async (p) => {
-    await samDefaultMonograph(p); await openAddItem(p); await p.locator("#a-copyNumber").fill("2");
-    await p.locator("#a-template").selectOption({ label: "Gorgas DVD" });
-    await expect(p.getByRole("dialog")).toBeVisible();
-  }],
+  ["Add item, switch dialog", switchDialog],
+  ["Add item, unsaved changes dialog", unsavedDialog],
+  ["Add item, inactive location dialog", inactiveDialog],
   ["Add item, validation errors", async (p) => {
-    await openAddItem(p); await p.locator("#a-barcode").fill("31234005678900");
+    await openAddItem(p); await p.locator("#additem_barcode").fill("31234005678900");
     await p.getByRole("button", { name: "Save & close" }).click(); await expect(errorSummary(p)).toBeVisible();
   }],
-  ["Add item, disabled value and presenter note", async (p) => {
-    await demoPage(p, "Demo controls"); await p.getByRole("checkbox", { name: "Reading room" }).check();
-    await p.getByLabel(/^Presenter mode/).check();
-    await openAddItem(p); await p.locator("#a-template").selectOption({ label: "Reference book" });
-  }],
-  ["Saved item", async (p) => { await nav(p, "Inventory"); await p.getByRole("button", { name: "31234005678900" }).click(); }],
-  ["Settings, manager, with Actions menu open", async (p) => {
-    await signInAs(p, "maria"); await nav(p, "Settings");
-    await p.getByRole("button", { name: "Actions for Gorgas DVD" }).click();
-  }],
-  ["Settings, delete dialog", async (p) => {
-    await signInAs(p, "maria"); await nav(p, "Settings");
-    await p.getByRole("button", { name: "Actions for Gorgas DVD" }).click();
-    await p.getByRole("menuitem", { name: "Delete" }).click();
-  }],
-  ["Settings, cataloger", async (p) => { await nav(p, "Settings"); }],
-  ["Template editor with every repeatable row added", async (p) => {
-    await signInAs(p, "maria"); await nav(p, "Settings"); await p.getByRole("button", { name: "New" }).click();
-    await p.getByRole("button", { name: "Save & close" }).click();
-    for (const b of ["Add administrative note", "Add note", "Add check in / check out note", "Add electronic access"]) {
+  ["Add item, every repeatable row added", async (p) => {
+    await openAddItem(p);
+    for (const b of ["Add former identifier", "Add statistical code", "Add administrative note", "Add year, caption", "Add note", "Add check in / check out note", "Add electronic access"]) {
       await p.getByRole("button", { name: b }).click();
     }
-    await p.getByLabel("Statistical code to add").selectOption("gift - Gift");
-    await p.getByRole("button", { name: "Add code" }).click();
+  }],
+  ["Add item, deleted loan type and presenter note", async (p) => {
+    await demoPage(p, "Demo controls"); await p.getByRole("checkbox", { name: "Reading room" }).check();
+    await p.getByLabel(/^Presenter mode/).check();
+    await openAddItem(p); await p.locator("#additem_template").selectOption({ label: "Reference book" });
+  }],
+  ["Saved item", async (p) => { await nav(p, "Inventory"); await p.getByRole("button", { name: "31234005678900" }).click(); }],
+  ["Settings, manager, detail pane with Actions menu open", async (p) => {
+    await signInAs(p, "maria"); await nav(p, "Settings"); await templateActions(p, "Gorgas DVD");
+  }],
+  ["Settings, delete dialog", deleteDialog],
+  ["Settings, cataloger", async (p) => { await nav(p, "Settings"); }],
+  ["Template editor with every repeatable row added and a name error", async (p) => {
+    await signInAs(p, "maria"); await nav(p, "Settings"); await p.getByRole("button", { name: "New" }).click();
+    await p.locator("#template-desc").fill("x");
+    await p.getByRole("button", { name: "Save & close" }).click();
+    for (const b of ["Add statistical code", "Add administrative note", "Add note", "Add check in / check out note", "Add electronic access"]) {
+      await p.getByRole("button", { name: b }).click();
+    }
   }],
   ["Demo, walkthrough with presenter bar", async (p) => { await demoPage(p, "Walkthrough"); await p.locator("#presenter").check(); }],
   ["Demo, requirements coverage", async (p) => { await demoPage(p, "Requirements coverage"); await p.locator("td details summary").first().click(); }],
@@ -61,25 +82,48 @@ test.describe("axe", () => {
           .filter((v) => v.impact === "serious" || v.impact === "critical")
           .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
         expect(bad).toEqual([]);
+        // Every open Stripes modal must say it is modal (R17); Stripes 13.1.2 does not, src/folio/ariaModal.ts adds it.
+        const dialogs = await page.locator('[role="dialog"][class*="modalRoot"]').evaluateAll((els) => els.map((e) => e.getAttribute("aria-modal")));
+        expect(dialogs.every((m) => m === "true"), `aria-modal on ${dialogs.length} dialog(s)`).toBe(true);
       });
     }
 });
 
+test.describe("aria-modal", () => {
+  const DIALOGS = [
+    ["R17: e2e the switch template dialog is a labelled modal with aria-modal set", switchDialog],
+    ["R17: e2e the unsaved changes dialog is a labelled modal with aria-modal set", unsavedDialog],
+    ["R17: e2e the inactive location dialog is a labelled modal with aria-modal set", inactiveDialog],
+    ["R17: e2e the delete template dialog is a labelled modal with aria-modal set", deleteDialog],
+  ] as const;
+  for (const [name, open] of DIALOGS) {
+    test(name, async ({ page }) => {
+      await fresh(page);
+      await open(page);
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toHaveCount(1);
+      await expect(dialog).toHaveAttribute("aria-modal", "true");
+      await expect(dialog).toHaveAccessibleName(/\S/);
+    });
+  }
+});
+
 test.describe("narrow layout", () => {
   test.use({ viewport: { width: 700, height: 900 } });
-  test("R17: e2e at 700 px nothing scrolls sideways and tagged fields line up with their neighbours", async ({ page }) => {
+  test("R17: e2e at 700 px nothing scrolls sideways and tagged fields line up with untagged ones", async ({ page }) => {
     await fresh(page);
     await samDefaultMonograph(page);
     await openAddItem(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(700);
-    const top = async (id: string) => (await page.locator(`#${id}`).boundingBox())?.y ?? -1;
-    expect(Math.abs(await top("a-permLoan") - await top("a-tempLoan"))).toBeLessThanOrEqual(2);
-    expect(Math.abs(await top("a-materialType") - await top("a-callNumberType"))).toBeLessThanOrEqual(2);
+    // At 700 px Stripes' grid stacks the columns; a tagged field's control must start where an untagged one does.
+    const left = async (id: string) => (await page.locator(`#${id}`).boundingBox())?.x ?? -1;
+    expect(Math.abs(await left("additem_loanTypePerm") - await left("additem_loanTypeTemp"))).toBeLessThanOrEqual(2);
+    expect(Math.abs(await left("additem_materialType") - await left("additem_callnumbertype"))).toBeLessThanOrEqual(2);
   });
 });
 
 /** Presses Tab (or Shift+Tab) until the focused element matches, like a keyboard user would. */
-async function tabTo(page: Page, matches: string, back = false, max = 80): Promise<void> {
+async function tabTo(page: Page, matches: string, back = false, max = 200): Promise<void> {
   for (let i = 0; i < max; i++) {
     if (await page.evaluate((sel) => document.activeElement?.matches(sel) ?? false, matches)) return;
     await page.keyboard.press(back ? "Shift+Tab" : "Tab");
@@ -96,13 +140,13 @@ test.describe("Step 7: keyboard", () => {
     await tabTo(page, "#clickable-add-item");
     await expect(page.getByRole("button", { name: "Add item" })).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page.locator("#a-barcode")).toBeFocused();
+    await expect(page.locator("#additem_barcode")).toBeFocused();
     await page.keyboard.type("31234005679020");
 
-    await tabTo(page, "#a-copyNumber");
+    await tabTo(page, "#additem_copynumber");
     await page.keyboard.press("Control+A");
     await page.keyboard.type("2");
-    await tabTo(page, "#a-template", true);
+    await tabTo(page, "#additem_template", true);
     // Type-to-select: in headless Chromium, ArrowDown on a closed menu does not change the choice.
     await page.keyboard.press("r");
     const dialog = page.getByRole("dialog", { name: "Switch template?" });
@@ -112,10 +156,10 @@ test.describe("Step 7: keyboard", () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest("[role=dialog]"))).toBe(true);
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator("#a-template")).toBeFocused();
-    await expect(page.locator("#a-copyNumber")).toHaveValue("2");
+    await expect(page.locator("#additem_template")).toBeFocused();
+    await expect(page.locator("#additem_copynumber")).toHaveValue("2");
 
-    await tabTo(page, "button[type=submit]");
+    await tabTo(page, "#clickable-save-item");
     await page.keyboard.press("Enter");
     await expect(callout(page)).toContainText("has been successfully saved");
     await expect(page.getByRole("row", { name: /31234005679020/ })).toContainText("2");
@@ -125,6 +169,7 @@ test.describe("Step 7: keyboard", () => {
     await fresh(page);
     await signInAs(page, "maria");
     await nav(page, "Settings");
+    await page.getByRole("button", { name: "Gorgas DVD", exact: true }).click();
     const trigger = page.getByRole("button", { name: "Actions for Gorgas DVD" });
     await trigger.focus();
     await page.keyboard.press("Enter");
@@ -143,7 +188,7 @@ test.describe("Step 7: keyboard", () => {
     await fresh(page);
     await signInAs(page, "maria");
     await nav(page, "Settings");
-    await page.getByRole("button", { name: "Actions for Reference book" }).click();
+    await templateActions(page, "Reference book");
     await page.getByRole("menuitem", { name: "Delete" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await expect(page.locator("#main")).toBeFocused();

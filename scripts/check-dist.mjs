@@ -1,4 +1,4 @@
-// Checks the build: dist/ holds only index.html (no screenshots or docs), and the page works from file://.
+// Checks the build (the item form has FOLIO's nine accordions, acc01-acc10 without acc07): dist/ holds only index.html (no screenshots or docs), and the page works from file://.
 import { readdirSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
@@ -17,9 +17,9 @@ const url = pathToFileURL(dist + "index.html").href;
 await page.goto(url);
 await page.getByRole("button", { name: "Add item" }).click();
 const h1 = await page.locator("h1").textContent();
-const sections = await page.locator(".formbody h2").count();
+const sections = await page.locator(".formbody h3").count();
 const banner = await page.getByRole("note").first().textContent();
 await browser.close();
 console.log(`Opened ${url}\n  h1: ${h1}\n  form sections: ${sections}\n  banner: ${banner}\n  console errors: ${errors.length}`);
-if (h1 !== "Add item" || sections !== 8 || errors.length) throw new Error("file:// check failed");
+if (h1 !== "Add item" || sections !== 9 || errors.length) throw new Error("file:// check failed");
 console.log("file:// check passed.");

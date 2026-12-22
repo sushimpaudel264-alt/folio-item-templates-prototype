@@ -35,16 +35,26 @@ export const callout = (page: Page) => page.locator("[data-test-callout-element]
 /** The error summary above the form (Stripes also puts an empty alert region under each field). */
 export const errorSummary = (page: Page) => page.getByRole("alert").filter({ hasText: "The item was not saved" });
 
+/** A Stripes dialog: role=dialog plus the aria-modal="true" that src/folio/ariaModal.ts adds (R17). */
+export const modal = (page: Page, name: string | RegExp) => page.getByRole("dialog", { name });
+/** The chosen option's text of a native select. */
+export const chosen = (page: Page, id: string) => page.locator(`#${id} option:checked`);
+/** Opens a template in the Settings detail pane, then its Actions menu. */
+export async function templateActions(page: Page, name: string): Promise<void> {
+  await page.locator("#templates-list").getByRole("button", { name, exact: true }).click();
+  await page.getByRole("button", { name: `Actions for ${name}` }).click();
+}
+
 /** Demo step 2: Maria creates Gorgas monograph with only five values. */
 export async function createMonograph(page: Page): Promise<void> {
   await signInAs(page, "maria");
   await nav(page, "Settings");
   await page.getByRole("button", { name: "New" }).click();
-  await page.locator("#e-name").fill("Gorgas monograph");
-  await page.locator("#e-materialType").selectOption("book");
-  await page.locator("#e-copyNumber").fill("1");
-  await page.locator("#e-pieces").fill("1");
-  await page.locator("#e-permLoan").selectOption("Can circulate");
+  await page.locator("#template-name").fill("Gorgas monograph");
+  await page.locator("#additem_materialType").selectOption({ label: "book" });
+  await page.locator("#additem_copynumber").fill("1");
+  await page.locator("#additem_numberofpieces").fill("1");
+  await page.locator("#additem_loanTypePerm").selectOption({ label: "Can circulate" });
   await page.getByRole("button", { name: "Save & close" }).click();
   await expect(callout(page)).toContainText("Template created.");
 }
@@ -53,7 +63,7 @@ export async function createMonograph(page: Page): Promise<void> {
 export async function samDefaultMonograph(page: Page): Promise<void> {
   await createMonograph(page);
   await signInAs(page, "sam");
-  await page.getByRole("button", { name: "Actions for Gorgas monograph" }).click();
+  await templateActions(page, "Gorgas monograph");
   await page.getByRole("menuitem", { name: "Set as my default" }).click();
   await expect(callout(page)).toContainText("is now your default");
 }

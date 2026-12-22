@@ -66,12 +66,19 @@ export function TemplateList({ selected }: { selected?: string | undefined }) {
           columnMapping={{ name: "Name", materialType: "Material type", permLoan: "Permanent loan type", myDefault: "My default" }}
           columnWidths={option1 ? { name: "40%", materialType: "20%", permLoan: "25%", myDefault: "15%" } : { name: "45%", materialType: "25%", permLoan: "30%" }}
           formatter={{
-            name: (r) => <div><b className="wrap">{r.name}</b>{r.desc && <div className="fieldhint wrap">{r.desc}</div>}</div>,
+            // A button in the cell, not MCL's onRowClick: a clickable Stripes row puts a focusable div between
+            // role="row" and its cells, which axe reports as aria-required-children (stripes-components 13.1.2).
+            name: (r) => (
+              <div>
+                <button type="button" className="linkbtn wrap" aria-current={r.id === selected ? "true" : undefined}
+                  onClick={() => S.go({ name: "settings", selected: r.id })}><b>{r.name}</b></button>
+                {r.desc && <div className="fieldhint wrap">{r.desc}</div>}
+              </div>
+            ),
             materialType: (r) => r.materialType || "–",
             permLoan: (r) => r.permLoan || "–",
             myDefault: (r) => (myDefault === r.id ? <span className="badge">My default</span> : <span className="sr-only">No</span>),
           }}
-          onRowClick={(_e, r) => S.go({ name: "settings", selected: r.id })}
           isSelected={({ item }) => item.id === selected}
           wrapCells
           isEmptyMessage="No templates yet."
