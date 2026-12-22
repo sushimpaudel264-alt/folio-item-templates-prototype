@@ -5,6 +5,8 @@ declare module "@folio/stripes-components/lib/*" {
   export default component;
   export const Accordion: unknown;
   export const AccordionSet: unknown;
+  export const AccordionStatus: unknown;
+  export const ExpandAllButton: unknown;
   export const Row: unknown;
   export const Col: unknown;
 }

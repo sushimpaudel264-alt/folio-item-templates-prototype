@@ -5,15 +5,20 @@
 import type {
   ChangeEvent, ComponentType, KeyboardEvent, MouseEvent, ReactNode, Ref,
 } from "react";
-import { Accordion as AccordionC, AccordionSet as AccordionSetC } from "@folio/stripes-components/lib/Accordion";
+import {
+  Accordion as AccordionC, AccordionSet as AccordionSetC, AccordionStatus as AccordionStatusC, ExpandAllButton as ExpandAllButtonC,
+} from "@folio/stripes-components/lib/Accordion";
 import BadgeC from "@folio/stripes-components/lib/Badge";
 import ButtonC from "@folio/stripes-components/lib/Button";
 import CalloutC from "@folio/stripes-components/lib/Callout";
 import CheckboxC from "@folio/stripes-components/lib/Checkbox";
+import ConfirmationModalC from "@folio/stripes-components/lib/ConfirmationModal/ConfirmationModal";
+import DatepickerC from "@folio/stripes-components/lib/Datepicker";
 import DropdownC from "@folio/stripes-components/lib/Dropdown";
 import DropdownMenuC from "@folio/stripes-components/lib/DropdownMenu";
 import HeadlineC from "@folio/stripes-components/lib/Headline";
 import KeyValueC from "@folio/stripes-components/lib/KeyValue";
+import LabelC from "@folio/stripes-components/lib/Label";
 import { Col as ColC, Row as RowC } from "@folio/stripes-components/lib/LayoutGrid";
 import MessageBannerC from "@folio/stripes-components/lib/MessageBanner";
 import ModalC from "@folio/stripes-components/lib/Modal";
@@ -26,7 +31,10 @@ import PaneC from "@folio/stripes-components/lib/Pane";
 import PaneFooterC from "@folio/stripes-components/lib/PaneFooter";
 import PanesetC from "@folio/stripes-components/lib/Paneset";
 import RadioButtonC from "@folio/stripes-components/lib/RadioButton";
+import RepeatableFieldC from "@folio/stripes-components/lib/RepeatableField";
 import SelectC from "@folio/stripes-components/lib/Select";
+import SelectionC from "@folio/stripes-components/lib/Selection";
+import TextAreaC from "@folio/stripes-components/lib/TextArea";
 import TextFieldC from "@folio/stripes-components/lib/TextField";
 
 type Children = { children?: ReactNode };
@@ -47,6 +55,7 @@ export interface ButtonProps extends Children {
   "aria-haspopup"?: "menu" | boolean;
   "aria-expanded"?: boolean;
   "aria-controls"?: string;
+  "aria-describedby"?: string;
   "aria-current"?: "page";
   "data-autofocus"?: boolean;
 }
@@ -67,10 +76,82 @@ interface FieldCommon {
 export interface TextFieldProps extends FieldCommon {
   value: string;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onBlur?: () => void;
   endControl?: ReactNode;
   inputClass?: string;
+  readOnly?: boolean;
+  hasClearIcon?: boolean;
+  autoFocus?: boolean;
 }
 export const TextField = TextFieldC as ComponentType<TextFieldProps>;
+
+export interface TextAreaProps extends FieldCommon {
+  value: string;
+  onChange: (e: ChangeEvent<HTMLTextAreaElement>) => void;
+  onBlur?: () => void;
+  rows?: number;
+  fullWidth?: boolean;
+}
+export const TextArea = TextAreaC as ComponentType<TextAreaProps>;
+
+/** Stripes' filterable single select (downshift combobox). onChange gets the chosen value. */
+export interface SelectionProps {
+  id: string;
+  label?: ReactNode;
+  "aria-label"?: string;
+  value: string;
+  onChange: (value: string) => void;
+  onBlur?: () => void;
+  dataOptions: SelectOption[];
+  placeholder?: string;
+  error?: ReactNode;
+  required?: boolean;
+  marginBottom0?: boolean;
+  usePortal?: boolean;
+  onFilter?: (filter: string, options: SelectOption[]) => SelectOption[];
+}
+export const Selection = SelectionC as ComponentType<SelectionProps>;
+
+/** The array side of react-final-form-arrays' `fields`, as RepeatableField reads it. */
+export interface RepeatableFields { length: number; map: <R>(fn: (name: string, index: number) => R) => R[] }
+export const RepeatableField = RepeatableFieldC as ComponentType<{
+  id?: string;
+  fields: RepeatableFields;
+  onAdd: () => void;
+  onRemove?: (index: number) => void;
+  renderField: (name: string, index: number) => ReactNode;
+  addLabel?: ReactNode;
+  legend?: ReactNode;
+  headLabels?: ReactNode;
+  emptyMessage?: ReactNode;
+  canAdd?: boolean;
+  canRemove?: boolean;
+}>;
+
+/** Datepicker's change event carries the backend value on its target. */
+export const Datepicker = DatepickerC as ComponentType<{
+  id: string;
+  label: ReactNode;
+  value: string;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  backendDateStandard?: string;
+  usePortal?: boolean;
+  "aria-describedby"?: string;
+}>;
+
+export const Label = LabelC as ComponentType<Children & { tagName?: "label" | "legend" | "div"; required?: boolean; id?: string; htmlFor?: string }>;
+
+export const ConfirmationModal = ConfirmationModalC as ComponentType<{
+  id?: string;
+  open: boolean;
+  heading: ReactNode;
+  message: ReactNode;
+  onConfirm: () => void;
+  onCancel: () => void;
+  confirmLabel?: ReactNode;
+  cancelLabel?: ReactNode;
+  buttonStyle?: string;
+}>;
 
 export interface SelectOption { label: string; value: string; disabled?: boolean }
 export interface SelectProps extends FieldCommon {
@@ -83,9 +164,10 @@ export const Select = SelectC as ComponentType<SelectProps>;
 
 export interface CheckboxProps {
   id: string;
-  label: ReactNode;
+  label?: ReactNode;
   checked: boolean;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  onBlur?: () => void;
   inline?: boolean;
   "aria-describedby"?: string;
   "aria-label"?: string;
@@ -127,6 +209,9 @@ export interface AccordionProps extends Children {
 }
 export const Accordion = AccordionC as ComponentType<AccordionProps>;
 export const AccordionSet = AccordionSetC as ComponentType<Children>;
+/** Holds the open state of the accordions inside, so ExpandAllButton can open or close them all. */
+export const AccordionStatus = AccordionStatusC as ComponentType<Children>;
+export const ExpandAllButton = ExpandAllButtonC as ComponentType<{ id?: string }>;
 
 export const Headline = HeadlineC as ComponentType<Children & {
   size?: "small" | "medium" | "large" | "x-large" | "xx-large";
@@ -217,6 +302,9 @@ export interface MCLProps<Row> {
   getCellClass?: (defaultClass: string) => string;
   autosize?: boolean;
   wrapCells?: boolean;
+  /** Clickable rows get tabIndex 0 and open the record, as in FOLIO's lists and EntryManager. */
+  onRowClick?: (e: unknown, row: Row) => void;
+  isSelected?: (args: { item: Row }) => boolean;
 }
 type MCL = <Row extends object>(props: MCLProps<Row>) => ReactNode;
 export const MultiColumnList = MultiColumnListC as MCL;

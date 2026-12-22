@@ -16,7 +16,11 @@ export type AssignmentMode = "option1" | "option3";
 export interface ItemNote { type: string; text: string; staffOnly: boolean }
 export type CircNoteType = "Check in" | "Check out";
 export interface CircNote { type: CircNoteType; text: string; staffOnly: boolean }
-export interface ElectronicAccess { relationship: string; uri: string; linkText: string }
+export interface ElectronicAccess {
+  relationship: string; uri: string; linkText: string;
+  /** FOLIO's "Materials specified" and "URL public note" (electronicAccess[].materialsSpecification, .publicNote). */
+  materialsSpecification: string; publicNote: string;
+}
 
 /**
  * Everything a template may fill: the 14 field groups of the proposal.
@@ -48,7 +52,7 @@ export type TemplateKey = keyof TemplateFields;
 export type ForbiddenKey =
   | "barcode" | "accessionNumber" | "itemIdentifier" | "formerIds" | "hrid"
   | "callNumber" | "enumeration" | "chronology" | "volume" | "yearCaption"
-  | "displaySummary" | "missingPieces" | "missingPiecesDate" | "damagedStatus"
+  | "displaySummary" | "numberOfMissingPieces" | "missingPieces" | "missingPiecesDate" | "damagedStatus" | "damagedStatusDate"
   | "status" | "boundWith" | "holdingsId";
 
 /** Fails the typecheck if a forbidden key is ever added to TemplateFields (R4). */
@@ -79,9 +83,11 @@ export interface CopyFields {
   volume: string;
   yearCaption: string;
   displaySummary: string;
+  numberOfMissingPieces: string;
   missingPieces: string;
   missingPiecesDate: string;
   damagedStatus: string;
+  damagedStatusDate: string;
 }
 
 export interface Instance {
@@ -107,7 +113,11 @@ export interface SavedItem extends TemplateFields, CopyFields {
   status: "Available";
 }
 
-/** Reference values switched off in Settings (R15). */
+/**
+ * Reference values that went away after a template was saved (R15). Real FOLIO has no "disabled" flag for
+ * material or loan types, only deletion; locations have isActive. So: loanTypes and materialTypes are values
+ * deleted in Settings, locations are locations marked inactive. (Field names kept from earlier versions.)
+ */
 export interface DisabledValues {
   loanTypes: string[];
   materialTypes: string[];

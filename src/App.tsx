@@ -11,7 +11,7 @@ export function App() {
   const { screen } = useAppState();
   return (
     <Shell>
-      {screen.name === "settings" && <TemplateList />}
+      {screen.name === "settings" && <TemplateList selected={screen.selected} />}
       {screen.name === "editor" && <TemplateEditor />}
       {screen.name === "instance" && <InstanceView />}
       {screen.name === "add" && <AddItemForm />}

@@ -64,7 +64,7 @@ export const WALKTHROUGH: readonly Step[] = [
     title: "Edge cases", minutes: "1 min",
     setup: "Opens Demo controls.",
     show: [
-      "Disable the loan type Reading room. On Add item, pick Reference book: the loan type is blank and a message names it.",
+      "Delete the loan type Reading room and mark the location Gorgas Library > Reference inactive. On Add item, pick Reference book: both fields are blank and a message names each value.",
       "As Maria, delete Gorgas DVD. As Alex, click Add item: the form opens without a template and says why.",
     ],
     go: () => { S.go({ name: "demo", page: "controls" }); },

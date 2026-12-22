@@ -4,7 +4,7 @@ import * as S from "../state/store";
 import { Callout, type CalloutHandle } from "../stripes";
 import { PresenterBar } from "./PresenterBar";
 
-const BANNER = "Prototype with sample data. Looks like FOLIO Inventory but is not FOLIO. Nothing is saved to a real system.";
+const BANNER = "Prototype with sample data. Uses FOLIO's component library but is not connected to FOLIO. Nothing is saved to a real system.";
 
 /** Messages after an action ("Template created.") are shown as Stripes callouts, as in FOLIO. */
 function useCallouts(callout: React.RefObject<CalloutHandle | null>): void {

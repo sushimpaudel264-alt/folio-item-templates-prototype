@@ -43,11 +43,16 @@ export function Controls() {
         <p className="fieldhint">Option 3 hides the My default column and the Set as my default action, and Add item opens with None selected. Option 2 is not built (R18).</p>
       </Block>
 
-      <Block title="Disabled reference values (R15)">
-        <p className="fieldhint">A disabled value is no longer offered in menus. A template that uses it opens the form with that field blank and a message naming the value.</p>
-        <DisableList title="Loan types" list="loanTypes" values={LOAN_TYPES} />
-        <DisableList title="Locations" list="locations" values={LOCATIONS} />
-        <DisableList title="Material types" list="materialTypes" values={MATERIAL_TYPES} />
+      <Block title="Values removed after a template was saved (R15)">
+        <p className="fieldhint">
+          In FOLIO, material types and loan types can only be deleted; locations can be marked inactive.
+          A template that uses a removed value opens the form with that field blank and a message naming the value.
+          Deleted values also disappear from the menus; an inactive location can still be picked by hand after a confirmation, as in FOLIO.
+          Try the template Reference book: it uses the loan type Reading room and the location Gorgas Library &gt; Reference.
+        </p>
+        <DisableList title="Delete a loan type" list="loanTypes" values={LOAN_TYPES} />
+        <DisableList title="Delete a material type" list="materialTypes" values={MATERIAL_TYPES} />
+        <DisableList title="Mark a location inactive" list="locations" values={LOCATIONS} />
       </Block>
 
       <Block title="Presentation">

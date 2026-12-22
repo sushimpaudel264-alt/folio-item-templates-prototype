@@ -88,15 +88,22 @@ describe("form behaviour", () => {
     expect(f.from.materialType).toBe(true);
     expect(L.validateItem(f, data.items)).toEqual({});
   });
-  test("R15: a disabled value is left blank and named in a message", () => {
+  test("R15: a deleted loan type is left blank and named in a message", () => {
     const d = L.toggleDisabled(data, "loanTypes", "Reading room");
     const ref = d.templates.find((t) => t.name === "Reference book");
     const f = L.applyTemplate(L.blankForm(), ref, "all", d.disabled);
     expect(f.values.permLoan).toBe("");
     expect(f.from.permLoan).toBe(false);
     expect(f.values.permLocation).toBe("Gorgas Library > Reference");
-    expect(f.warnings).toEqual(['Permanent loan type "Reading room" is no longer available, so it was left blank.']);
+    expect(f.warnings).toEqual(['Permanent loan type "Reading room" was deleted in Settings, so it was left blank.']);
     expect(L.toggleDisabled(d, "loanTypes", "Reading room").disabled.loanTypes).toEqual([]);
+  });
+  test("R15: an inactive location is left blank and named in a message", () => {
+    const d = L.toggleDisabled(data, "locations", "Gorgas Library > Reference");
+    const f = L.applyTemplate(L.blankForm(), d.templates.find((t) => t.name === "Reference book"), "all", d.disabled);
+    expect(f.values.permLocation).toBe("");
+    expect(f.values.permLoan).toBe("Reading room");
+    expect(f.warnings).toEqual(['Permanent location "Gorgas Library > Reference" is inactive, so it was left blank.']);
   });
 });
 

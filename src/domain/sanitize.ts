@@ -29,7 +29,10 @@ export function sanitizeTemplate(x: unknown): ItemTemplate | null {
       case "circNotes": f[key] = objects(v).map((n) => ({
         type: n.type === "Check out" ? "Check out" : "Check in", text: str(n.text), staffOnly: n.staffOnly === true,
       })); break;
-      case "electronicAccess": f[key] = objects(v).map((e) => ({ relationship: str(e.relationship), uri: str(e.uri), linkText: str(e.linkText) })); break;
+      case "electronicAccess": f[key] = objects(v).map((e) => ({
+        relationship: str(e.relationship), uri: str(e.uri), linkText: str(e.linkText),
+        materialsSpecification: str(e.materialsSpecification), publicNote: str(e.publicNote),
+      })); break;
       case "suppress": f[key] = v === true; break;
       default: f[key] = str(v);
     }

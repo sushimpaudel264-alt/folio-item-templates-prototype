@@ -55,8 +55,8 @@ export const FIELD_GROUPS: readonly (readonly TemplateKey[])[] = [
 
 export const FORBIDDEN_KEYS: readonly ForbiddenKey[] = [
   "barcode", "accessionNumber", "itemIdentifier", "formerIds", "hrid", "callNumber", "enumeration",
-  "chronology", "volume", "yearCaption", "displaySummary", "missingPieces", "missingPiecesDate",
-  "damagedStatus", "status", "boundWith", "holdingsId",
+  "chronology", "volume", "yearCaption", "displaySummary", "numberOfMissingPieces", "missingPieces", "missingPiecesDate",
+  "damagedStatus", "damagedStatusDate", "status", "boundWith", "holdingsId",
 ];
 
 export const FIELD_LABELS: Record<TemplateKey, string> = {
@@ -71,8 +71,9 @@ export const FIELD_LABELS: Record<TemplateKey, string> = {
 export const COPY_LABELS: Record<keyof CopyFields, string> = {
   accessionNumber: "Accession number", itemIdentifier: "Item identifier", formerIds: "Former identifiers",
   callNumber: "Call number", enumeration: "Enumeration", chronology: "Chronology", volume: "Volume",
-  yearCaption: "Year, caption", displaySummary: "Display summary", missingPieces: "Missing pieces",
-  missingPiecesDate: "Date of missing pieces", damagedStatus: "Item damaged status",
+  yearCaption: "Year, caption", displaySummary: "Display summary", numberOfMissingPieces: "Number of missing pieces",
+  missingPieces: "Missing pieces", missingPiecesDate: "Date of missing pieces", damagedStatus: "Item damaged status",
+  damagedStatusDate: "Date of item damaged status",
 };
 
 /** Proposed permission names. Not verified against any FOLIO release. */
@@ -90,7 +91,8 @@ export const emptyTemplateFields = (): TemplateFields => ({
 
 export const emptyCopyFields = (): CopyFields => ({
   accessionNumber: "", itemIdentifier: "", formerIds: "", callNumber: "", enumeration: "", chronology: "",
-  volume: "", yearCaption: "", displaySummary: "", missingPieces: "", missingPiecesDate: "", damagedStatus: "",
+  volume: "", yearCaption: "", displaySummary: "", numberOfMissingPieces: "", missingPieces: "", missingPiecesDate: "",
+  damagedStatus: "", damagedStatusDate: "",
 });
 
 const tpl = (id: string, name: string, desc: string, fields: Partial<TemplateFields>): ItemTemplate =>

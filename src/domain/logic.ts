@@ -42,6 +42,12 @@ export function disabledValue(disabled: DisabledValues, key: TemplateKey, value:
   return disabled[list].includes(value) ? value : null;
 }
 
+/** R15: material and loan types can only be deleted in FOLIO; locations can be marked inactive. */
+export function goneMessage(key: TemplateKey, value: string): string {
+  const why = DISABLED_LIST[key] === "locations" ? "is inactive" : "was deleted in Settings";
+  return `${FIELD_LABELS[key]} "${value}" ${why}, so it was left blank.`;
+}
+
 function copyKey<K extends TemplateKey>(dst: TemplateFields, src: TemplateFields, key: K): void {
   dst[key] = src[key];
 }
@@ -60,7 +66,7 @@ export function applyTemplate(
     if (mode === "untouched" && dirty[key]) continue;
     const off = disabledValue(disabled, key, fresh[key]);
     if (off !== null) {
-      warnings.push(`${FIELD_LABELS[key]} "${off}" is no longer available, so it was left blank.`);
+      warnings.push(goneMessage(key, off));
       copyKey(fresh, emptyTemplateFields(), key);
     }
     copyKey(values, fresh, key);

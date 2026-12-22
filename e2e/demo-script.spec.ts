@@ -251,7 +251,7 @@ test.describe("Step 6: edge cases", () => {
 
 test.describe("Step 8: decisions", () => {
   test("R18: e2e step 8, coverage, limits and decisions screens are present, and the banner is on every screen", async ({ page }) => {
-    const banner = "Prototype with sample data. Looks like FOLIO Inventory but is not FOLIO. Nothing is saved to a real system.";
+    const banner = "Prototype with sample data. Uses FOLIO's component library but is not connected to FOLIO. Nothing is saved to a real system.";
     for (const go of [() => nav(page, "Inventory"), () => nav(page, "Settings"), () => openAddItem(page), () => demoPage(page, "Scope")]) {
       await go();
       await expect(page.getByRole("note").filter({ hasText: banner })).toBeVisible();

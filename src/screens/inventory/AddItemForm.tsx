@@ -1,213 +1,249 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Choice, TemplateField, Text } from "../../components/fields";
-import { Dialog, PageHeading, Section } from "../../components/ui";
-import { COPY_LABELS, DAMAGED_STATUSES } from "../../domain/data";
-import { switchPreview } from "../../domain/logic";
-import type { AddForm, CopyFields, FormErrorKey, TemplateKey } from "../../domain/types";
+/**
+ * Add item, built as ui-inventory 14.1.0 builds it: CreateItem.js gives initial values to ItemForm.js, a
+ * react-final-form form in a root Paneset with one full-width dismissible Pane. Added here: the Template menu
+ * in the form's subheader, "From template" tags, the switch dialog and (proposed) Save & keep editing.
+ *
+ * Template values go in as the form's initial values. That is what keeps Cancel from warning about changes
+ * nobody made; Save is then allowed on an untouched pre-filled form by folio.ts saveDisabled (R10).
+ */
+import { getIn, type FormApi } from "final-form";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useFormState } from "react-final-form";
+import { FormattedMessage, useIntl } from "react-intl";
+import { TaggedContext } from "../../components/formFields";
+import { Dialog, PageHeading } from "../../components/ui";
+import { FIELD_LABELS, TEMPLATE_KEYS, emptyCopyFields } from "../../domain/data";
+import {
+  FIELD_NAMES, changedTemplateKeys, saveDisabled, savedItemValues, templateFieldsOf, toFormValues, typedCopyValues,
+  validateItemForm, type ItemFormValues,
+} from "../../domain/folio";
+import type { AddForm, TemplateKey } from "../../domain/types";
+import { StripesFinalForm } from "../../folio/StripesFinalForm";
 import * as S from "../../state/store";
-import { AccordionSet, Button, Col, KeyValue, MessageBanner, Pane, PaneFooter, Paneset, Row, Select } from "../../stripes";
-import { holdingsLabel } from "./InstanceView";
-
-const COPY_HINT = "Typed for each copy. A template never fills these.";
+import {
+  AccordionSet, AccordionStatus, Button, ExpandAllButton, Headline, MessageBanner, Pane, PaneFooter, Paneset, Select,
+} from "../../stripes";
+import { ItemSections } from "./ItemSections";
 
 export function AddItemForm() {
-  const st = S.useAppState();
-  const { form, data } = st;
-  const formRef = useRef<HTMLFormElement>(null);
-  // The cursor starts in Barcode, as on FOLIO's Add item form.
-  useEffect(() => focusWhenShown("a-barcode"), []);
-  useEffect(() => {
-    if (!form || Object.keys(form.errors).filter((k) => form.errors[k as FormErrorKey]).length === 0) return;
-    formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-  }, [form?.errors]);
-  if (!form) return null;
+  const { form: tpl, data } = S.useAppState();
+  // Computed once when the form opens; later template switches re-initialize the form through its API.
+  const [initial] = useState(() => (tpl ? toFormValues(tpl.values, emptyCopyFields(), "", data.holdings.id) : null));
+  const keepEditing = useRef(false);
+  if (!tpl || !initial) return null;
 
-  const tf = (k: TemplateKey, required = false, hideLegend = false) => (
-    <TemplateField key={k} k={k} values={form.values} onChange={S.editField} idPrefix="a" tagged={form.from[k] === true}
-      required={required} hideLegend={hideLegend} error={k === "materialType" || k === "permLoan" ? form.errors[k] : undefined} disabled={data.disabled} />
-  );
-  const copy = (k: keyof CopyFields) => (
-    <Text key={k} id={`a-${k}`} label={COPY_LABELS[k]} value={form.copy[k]} onChange={(v) => S.setCopyField(k, v)} />
-  );
-  const errorList = (Object.entries(form.errors) as [FormErrorKey, string | undefined][]).filter((e): e is [FormErrorKey, string] => !!e[1]);
-  const title = form.savedHrid ? `Edit item · ${form.savedHrid}` : "Add item";
-  const cancel = () => S.go({ name: "instance" });
+  const onSubmit = (values: ItemFormValues, form: FormApi<ItemFormValues>) => {
+    const r = S.saveItem(values, keepEditing.current);
+    if (!r.ok) {
+      // logic.saveItem checks again, as a back end would; its errors come back as submit errors.
+      return {
+        barcode: r.errors.barcode,
+        materialType: r.errors.materialType ? { id: r.errors.materialType } : undefined,
+        permanentLoanType: r.errors.permLoan ? { id: r.errors.permLoan } : undefined,
+      };
+    }
+    // Save & keep editing: the form now edits the saved item, as FOLIO's edit form does after a save.
+    if (keepEditing.current) window.setTimeout(() => form.initialize(savedItemValues(r.item)), 0);
+    return undefined;
+  };
 
   return (
-    <form ref={formRef} className="fullform" onSubmit={(e) => { e.preventDefault(); S.saveItem(false); }} noValidate aria-label={title}>
-      <Paneset>
-        <Pane id="add-item" defaultWidth="fill" paneTitle={title} paneSub={holdingsLabel(data.holdings)} dismissible onClose={cancel}
+    <StripesFinalForm<ItemFormValues> initialValues={initial} validate={(v) => validateItemForm(v) as Record<string, unknown>} onSubmit={onSubmit}>
+      {(p) => <FormBody form={p.form} handleSubmit={p.handleSubmit} keepEditing={keepEditing} tpl={tpl} />}
+    </StripesFinalForm>
+  );
+}
+
+function FormBody({ form, handleSubmit, keepEditing, tpl }: {
+  form: FormApi<ItemFormValues>; handleSubmit: () => unknown; keepEditing: { current: boolean }; tpl: AddForm;
+}) {
+  const st = S.useAppState();
+  const { data } = st;
+  const intl = useIntl();
+  const fs = useFormState<ItemFormValues>({ subscription: { pristine: true, submitting: true, submitFailed: true, errors: true, values: true, initialValues: true } });
+  const [pending, setPending] = useState<{ id: string; edited: TemplateKey[] } | null>(null);
+  // The form is always initialized with a complete record, so its initial values are never partial.
+  const opened = fs.initialValues as ItemFormValues;
+  const changed = useMemo(() => new Set(changedTemplateKeys(fs.values, opened)), [fs.values, opened]);
+  const tagged = useMemo(() => (k: TemplateKey) => tpl.from[k] === true && !changed.has(k), [tpl.from, changed]);
+
+  const prefilled = tpl.tplId !== "" && tpl.savedHrid === null;
+  const disabled = saveDisabled({ pristine: fs.pristine, submitting: fs.submitting, prefilled });
+  const save = (keep: boolean) => {
+    keepEditing.current = keep;
+    void handleSubmit();
+    // The first field with an error takes focus, as the error summary below announces (R11, R17).
+    window.setTimeout(() => document.querySelector<HTMLElement>(".formbody [aria-invalid=true]")?.focus(), 0);
+  };
+  const cancel = () => S.go({ name: "instance" });
+
+  const applySwitch = (id: string, mode: "all" | "untouched", edited: readonly TemplateKey[]) => {
+    const { values } = form.getState();
+    const r = S.switchTemplate(id, mode, templateFieldsOf(values), edited);
+    if (!r) return;
+    const initial = toFormValues(r.initial, emptyCopyFields(), "", values.holdingsRecordId, values.hrid);
+    const shown = toFormValues(r.shown, emptyCopyFields(), "", values.holdingsRecordId, values.hrid);
+    const typed = typedCopyValues(values);
+    form.batch(() => {
+      form.initialize(initial);
+      // Kept values differ from the new initial values, so they count as the cataloger's own edits.
+      for (const k of TEMPLATE_KEYS) {
+        const name = FIELD_NAMES[k];
+        if (JSON.stringify(getIn(shown, name)) !== JSON.stringify(getIn(initial, name))) form.change(name as keyof ItemFormValues, getIn(shown, name));
+      }
+      for (const [name, v] of typed) form.change(name as keyof ItemFormValues, v as never);
+    });
+    setPending(null);
+  };
+  const requestSwitch = (id: string) => {
+    const { values, initialValues } = form.getState();
+    const edited = changedTemplateKeys(values, initialValues as ItemFormValues);
+    if (edited.length > 0) setPending({ id, edited });
+    else applySwitch(id, "untouched", edited);
+  };
+
+  const title = tpl.savedHrid ? `Edit item · ${tpl.savedHrid}` : intl.formatMessage({ id: "ui-inventory.addItem" });
+  const errors = fs.submitFailed ? errorEntries(fs.errors ?? {}, intl.formatMessage) : [];
+
+  return (
+    <form className="fullform" onSubmit={(e) => { e.preventDefault(); save(false); }} noValidate aria-label={title} data-test-item-page-type={tpl.savedHrid ? "edit" : "create"}>
+      <Paneset isRoot>
+        <Pane id="add-item" defaultWidth="100%" dismissible onClose={cancel}
+          paneTitle={`${data.instance.title}, ${data.instance.publication}`}
+          paneSub={<FormattedMessage id="ui-inventory.holdingsTitle" values={{ location: data.holdings.location, callNumber: data.holdings.callNumber }} />}
           footer={<PaneFooter
-            renderStart={<Button buttonStyle="default mega" marginBottom0 onClick={cancel}>Cancel</Button>}
+            renderStart={<Button id="cancel-item-edit" buttonStyle="default mega" marginBottom0 onClick={cancel}><FormattedMessage id="ui-inventory.cancel" /></Button>}
             renderEnd={<>
-              <Button buttonStyle="default mega" marginBottom0 onClick={() => S.saveItem(true)}>Save &amp; keep editing</Button>
-              <Button buttonStyle="primary mega" type="submit" marginBottom0>Save &amp; close</Button>
+              <span className="proposed" aria-hidden="true"><FormattedMessage id="ui-inventory.itemTemplates.proposed" /></span>
+              <Button id="clickable-save-keep-editing" buttonStyle="default mega" marginBottom0 disabled={disabled} onClick={() => save(true)}
+                aria-describedby="keep-editing-proposed">
+                <FormattedMessage id="stripes-components.saveAndKeepEditing" />
+              </Button>
+              <Button id="clickable-save-item" buttonStyle="primary mega" type="submit" marginBottom0 disabled={disabled}>
+                <FormattedMessage id="stripes-components.saveAndClose" />
+              </Button>
+              <span className="sr-only" id="keep-editing-proposed"><FormattedMessage id="ui-inventory.itemTemplates.proposed.keepEditing" /></span>
             </>} />}>
           <div className="formbody">
             <PageHeading focusOnArrive={false}>{title}</PageHeading>
-            <p className="lead">Instance: {data.instance.title}, {data.instance.publication} · {holdingsLabel(data.holdings)}</p>
 
             <div className="subheader">
-              <TemplateMenu form={form} />
+              <TemplateMenu tplId={tpl.tplId} onChange={requestSwitch} />
               {st.presenter && (
                 <p className="presenter" role="note">
-                  <b>Today in FOLIO:</b> Save stays disabled until you change a field. <b>Here:</b> a pre-filled form can be saved right away (R10).
+                  <b>Today in FOLIO:</b> Save stays disabled until you change a field. <b>Here:</b> a form opened from a template can be saved right away (R10); with no template, Save works as it does today (R9).
+                  {" "}Save &amp; keep editing is a proposed addition: FOLIO shows it only when editing an item.
                 </p>
               )}
               <div role="status" aria-live="polite">
-                {form.notice && <p className="note">{form.notice}</p>}
-                {form.warnings.map((w) => <p className="note" key={w}>{w}</p>)}
+                {tpl.notice && <p className="note">{tpl.notice}</p>}
+                {tpl.warnings.map((w) => <p className="note" key={w}>{w}</p>)}
               </div>
             </div>
 
-            {errorList.length > 0 && (
+            {errors.length > 0 && (
               <MessageBanner type="error" aria-live="assertive">
-                <b>The item was not saved. Please fix:</b>
-                <ul className="errlist">{errorList.map(([k, msg]) => <li key={k}><a href={`#a-${k}`}>{label(k)}: {msg}</a></li>)}</ul>
+                <b><FormattedMessage id="ui-inventory.itemTemplates.notSaved" /></b>
+                <ul className="errlist">{errors.map((e) => <li key={e.anchor}><a href={`#${e.anchor}`}>{e.label}: {e.message}</a></li>)}</ul>
               </MessageBanner>
             )}
 
-            <p className="fieldhint"><span aria-hidden="true">* </span>Required fields are marked with an asterisk and announced as required.</p>
-
-            <AccordionSet>
-              <Section id="sec-admin" title="Administrative data">
-                <Row className="fieldrow">
-                  <Col xs={12} md={4}>{tf("suppress")}</Col>
-                  <Col xs={12} md={4}><KeyValue label="Item HRID" value={form.savedHrid ?? "Assigned when you save"} /></Col>
-                </Row>
-                <Row className="fieldrow">
-                  <Col xs={12} md={6}>
-                    <WithButton button={<Button marginBottom0 onClick={S.generateBarcode} aria-label="Generate barcode">Generate</Button>}>
-                      <Text id="a-barcode" label="Barcode" value={form.barcode} error={form.errors.barcode} hint={COPY_HINT}
-                        onChange={S.setBarcode} />
-                    </WithButton>
-                  </Col>
-                  <Col xs={12} md={6}>
-                    <WithButton button={<Button marginBottom0 onClick={S.generateAccession} aria-label="Generate accession number">Generate</Button>}>
-                      {copy("accessionNumber")}
-                    </WithButton>
-                  </Col>
-                </Row>
-                <Row className="fieldrow"><Col xs={12} md={6}>{copy("itemIdentifier")}</Col><Col xs={12} md={6}>{copy("formerIds")}</Col></Row>
-                <Row className="fieldrow"><Col xs={12}>{tf("statCodes")}</Col></Row>
-                <Row className="fieldrow"><Col xs={12}>{tf("adminNotes")}</Col></Row>
-              </Section>
-
-              <Section id="sec-item" title="Item data">
-                <Row className="fieldrow"><Col xs={6}>{tf("materialType", true)}</Col><Col xs={6}>{tf("callNumberType")}</Col></Row>
-                <Row className="fieldrow"><Col xs={4}>{tf("callNumberPrefix")}</Col><Col xs={4}>{copy("callNumber")}</Col><Col xs={4}>{tf("callNumberSuffix")}</Col></Row>
-                <Row className="fieldrow"><Col xs={4}>{tf("copyNumber")}</Col><Col xs={4}>{tf("pieces")}</Col><Col xs={4}>{tf("piecesDesc")}</Col></Row>
-              </Section>
-
-              <Section id="sec-enum" title="Enumeration data" hint={COPY_HINT}>
-                <Row className="fieldrow"><Col xs={4}>{copy("enumeration")}</Col><Col xs={4}>{copy("chronology")}</Col><Col xs={4}>{copy("volume")}</Col></Row>
-                <Row className="fieldrow"><Col xs={6}>{copy("yearCaption")}</Col><Col xs={6}>{copy("displaySummary")}</Col></Row>
-              </Section>
-
-              <Section id="sec-condition" title="Condition" hint={COPY_HINT}>
-                <Row className="fieldrow">
-                  <Col xs={4}>{copy("missingPieces")}</Col>
-                  <Col xs={4}>{copy("missingPiecesDate")}</Col>
-                  <Col xs={4}>
-                    <Choice id="a-damagedStatus" label={COPY_LABELS.damagedStatus} value={form.copy.damagedStatus}
-                      dataOptions={[{ label: "None", value: "" }, ...DAMAGED_STATUSES.map((v) => ({ label: v, value: v }))]}
-                      onChange={(v) => S.setCopyField("damagedStatus", v)} />
-                  </Col>
-                </Row>
-              </Section>
-
-              <Section id="sec-notes" title="Item notes"><Row className="fieldrow"><Col xs={12}>{tf("itemNotes", false, true)}</Col></Row></Section>
-
-              <Section id="sec-loan" title="Loan and availability">
-                <Row className="fieldrow">
-                  <Col xs={4}>{tf("permLoan", true)}</Col>
-                  <Col xs={4}>{tf("tempLoan")}</Col>
-                  <Col xs={4}><KeyValue label="Status" value="Available (set by FOLIO)" /></Col>
-                </Row>
-                <Row className="fieldrow"><Col xs={12}>{tf("circNotes")}</Col></Row>
-              </Section>
-
-              <Section id="sec-location" title="Location" hint={`Leave blank so the item follows its holdings location (${data.holdings.location}).`}>
-                <Row className="fieldrow"><Col xs={6}>{tf("permLocation")}</Col><Col xs={6}>{tf("tempLocation")}</Col></Row>
-              </Section>
-
-              <Section id="sec-ea" title="Electronic access"><Row className="fieldrow"><Col xs={12}>{tf("electronicAccess", false, true)}</Col></Row></Section>
-            </AccordionSet>
+            <Headline tag="h2" size="large" margin="small"><FormattedMessage id="ui-inventory.itemRecord" /></Headline>
+            <TaggedContext.Provider value={tagged}>
+              <AccordionStatus>
+                <div className="expandall"><ExpandAllButton /></div>
+                <AccordionSet>
+                  <ItemSections templateOnly={false} disabled={data.disabled} holdingsLocation={data.holdings.location}
+                    barcodeCheck={{ items: data.items, initialBarcode: opened.barcode, ownHrid: tpl.savedHrid }} />
+                </AccordionSet>
+              </AccordionStatus>
+            </TaggedContext.Provider>
           </div>
         </Pane>
       </Paneset>
-      {st.pendingSwitch !== null && <SwitchDialog form={form} targetId={st.pendingSwitch} />}
+      {pending && (
+        <SwitchDialog targetId={pending.id} edited={pending.edited}
+          onChoose={(mode) => applySwitch(pending.id, mode, pending.edited)} onCancel={() => setPending(null)} />
+      )}
     </form>
   );
 }
 
-/** Stripes Panes show their content a few frames after mounting, so focus waits until the field is there. */
-function focusWhenShown(id: string): () => void {
-  let frame = 0, tries = 0;
-  const attempt = () => {
-    const el = document.getElementById(id);
-    if (el) { el.focus(); return; }
-    if (++tries < 60) frame = requestAnimationFrame(attempt);
+interface ErrorEntry { anchor: string; label: string; message: string }
+
+/** The error summary's lines, each linking to its field. */
+function errorEntries(errors: Record<string, unknown>, fmt: (d: { id: string }) => string): ErrorEntry[] {
+  const out: ErrorEntry[] = [];
+  const add = (anchor: string, labelId: string, message: unknown, suffix = "") => {
+    if (typeof message === "string" && message) out.push({ anchor, label: fmt({ id: labelId }) + suffix, message });
   };
-  frame = requestAnimationFrame(attempt);
-  return () => cancelAnimationFrame(frame);
+  add("additem_barcode", "ui-inventory.barcode", errors.barcode);
+  add("additem_materialType", "ui-inventory.materialType", getIn(errors, "materialType.id"));
+  add("additem_loanTypePerm", "ui-inventory.loanTypePermanent", getIn(errors, "permanentLoanType.id"));
+  const rows = (name: string, labelId: string, typeKey: string) => {
+    const list = errors[name];
+    if (!Array.isArray(list)) return;
+    list.forEach((row: unknown, i: number) => {
+      if (typeof row === "string") add(`${name}-${i}`, labelId, row, ` ${i + 1}`);
+      else if (row && typeof row === "object") {
+        add(`${name}-${i}-type`, labelId, getIn(row, typeKey), ` ${i + 1}`);
+        add(`${name}-${i}-note`, labelId, getIn(row, "note"), ` ${i + 1}`);
+      }
+    });
+  };
+  rows("statisticalCodeIds", "ui-inventory.statisticalCode", "");
+  rows("notes", "ui-inventory.itemNotes", "itemNoteTypeId");
+  rows("circulationNotes", "ui-inventory.itemTemplates.circulationNotes", "noteType");
+  return out;
 }
 
-function WithButton({ children, button }: { children: ReactNode; button: ReactNode }) {
-  return <div className="withbtn"><div className="grow">{children}</div><div className="btncell">{button}</div></div>;
-}
-
-const label = (k: FormErrorKey) => ({ materialType: "Material type", permLoan: "Permanent loan type", barcode: "Barcode" })[k];
-
-/** "Template" menu in the form subheader, with an info button (R6). */
-function TemplateMenu({ form }: { form: AddForm }) {
+/** "Template" menu in the form subheader, with an info button (R6). Not part of FOLIO's form today. */
+function TemplateMenu({ tplId, onChange }: { tplId: string; onChange: (id: string) => void }) {
   const { data, persona } = S.useAppState();
+  const intl = useIntl();
   const [info, setInfo] = useState(false);
   const option1 = data.mode === "option1";
   const myDefault = data.defaults[persona];
+  const m = (id: string, values?: Record<string, string>) => intl.formatMessage({ id: `ui-inventory.itemTemplates.${id}` }, values);
   return (
     <div className="tplmenu">
       <div className="tplselect">
-        <Select id="a-template" label="Template" value={form.tplId} aria-describedby="tpl-info-short" marginBottom0
-          onChange={(e) => S.requestSwitch(e.target.value)}
+        <Select id="additem_template" label={m("template")} value={tplId} aria-describedby="tpl-info-short" marginBottom0
+          onChange={(e) => onChange(e.target.value)}
           dataOptions={[
-            { label: "None", value: "" },
-            ...data.templates.map((t) => ({ value: t.id, label: `${t.name}${option1 && t.id === myDefault ? " (my default)" : ""}` })),
+            { label: m("none"), value: "" },
+            ...data.templates.map((t) => ({ value: t.id, label: option1 && t.id === myDefault ? m("myDefault", { name: t.name }) : t.name })),
           ]} />
         <button type="button" className="infobtn" aria-expanded={info} aria-controls={info ? "tpl-info" : undefined} onClick={() => setInfo((v) => !v)}>
-          <span aria-hidden="true">i</span><span className="sr-only">About templates</span>
+          <span aria-hidden="true">i</span><span className="sr-only">{m("about")}</span>
         </button>
       </div>
-      <p className="fieldhint" id="tpl-info-short">
-        {option1 ? "Your default template opens automatically. Choose another, or None for a blank form." : "Pick your template here. There is no default under option 3."}
-      </p>
-      {info && (
-        <p className="infobox" id="tpl-info">
-          A template fills the form with values a cataloging manager saved once. Fields it filled say "From template".
-          Every value stays editable. Barcode, enumeration and other copy-specific fields are never filled.
-        </p>
-      )}
+      <p className="fieldhint" id="tpl-info-short">{m(option1 ? "hint.option1" : "hint.option3")}</p>
+      {info && <p className="infobox" id="tpl-info">{m("info")}</p>}
     </div>
   );
 }
 
 /** Asks before replacing values the cataloger typed, and says exactly what each choice does (R8). */
-function SwitchDialog({ form, targetId }: { form: AddForm; targetId: string }) {
+function SwitchDialog({ targetId, edited, onChoose, onCancel }: {
+  targetId: string; edited: readonly TemplateKey[]; onChoose: (mode: "all" | "untouched") => void; onCancel: () => void;
+}) {
   const { data } = S.useAppState();
+  const intl = useIntl();
   const name = targetId === "" ? "None" : data.templates.find((t) => t.id === targetId)?.name ?? "the template";
-  const kept = switchPreview(form).kept;
-  const list = kept.join(", ");
+  const list = edited.map((k) => FIELD_LABELS[k]).join(", ");
+  const b = (children: ReactNode) => <b>{children}</b>;
   return (
-    <Dialog title="Switch template?" onCancel={S.cancelSwitch} returnFocusId="a-template"
+    <Dialog title={intl.formatMessage({ id: "ui-inventory.itemTemplates.switch.title" })} onCancel={onCancel} returnFocusId="additem_template"
       footer={<>
-        <Button buttonStyle="primary" marginBottom0 onClick={() => S.confirmSwitch(targetId, "all")}>Apply template</Button>
-        <Button data-autofocus marginBottom0 onClick={() => S.confirmSwitch(targetId, "untouched")}>Keep my values</Button>
-        <Button marginBottom0 onClick={S.cancelSwitch}>Cancel</Button>
+        <Button buttonStyle="primary" marginBottom0 onClick={() => onChoose("all")}><FormattedMessage id="ui-inventory.itemTemplates.switch.apply" /></Button>
+        <Button data-autofocus marginBottom0 onClick={() => onChoose("untouched")}><FormattedMessage id="ui-inventory.itemTemplates.switch.keep" /></Button>
+        <Button marginBottom0 onClick={onCancel}><FormattedMessage id="ui-inventory.cancel" /></Button>
       </>}>
-      <p>You changed: <b>{list}</b>.</p>
+      <p>You changed: {b(list)}.</p>
       <ul className="choices">
-        <li><b>Keep my values:</b> keeps {list} as you typed {kept.length === 1 ? "it" : "them"} and {targetId === "" ? "clears every other template field" : `fills every other field from "${name}"`}.</li>
-        <li><b>Apply template:</b> {targetId === "" ? "clears every template field" : `replaces every template field with "${name}"`}, including {list}.</li>
+        <li>{b("Keep my values:")} keeps {list} as you typed {edited.length === 1 ? "it" : "them"} and {targetId === "" ? "clears every other template field" : `fills every other field from "${name}"`}.</li>
+        <li>{b("Apply template:")} {targetId === "" ? "clears every template field" : `replaces every template field with "${name}"`}, including {list}.</li>
       </ul>
       <p className="fieldhint">Barcode, accession number and the other copy-specific fields stay as they are either way.</p>
     </Dialog>

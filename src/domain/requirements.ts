@@ -33,20 +33,20 @@ export const REQUIREMENTS: readonly Requirement[] = [
   {
     id: "R2", text: "A template has a name (required), an optional description, and any of the fields in the field table.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Template editor: all 14 field groups",
-    tests: ["R2: a name is required, nothing else is", "R2: a template can hold all 14 field groups"],
+    tests: ["R2: a name is required, nothing else is", "R2: a template can hold all 14 field groups", "R2: every template field survives the trip to the FOLIO shape and back"],
     e2e: [],
   },
   {
     id: "R3", text: "Values from FOLIO's lists (material type, loan types, locations, statistical codes, note types) are picked from those lists, never typed.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Template editor and Add item: every list field is a menu",
-    tests: ["R3: every list-backed field has a reference list"],
+    tests: ["R3: every list-backed field has a reference list", "R3: template values become FOLIO reference ids under FOLIO's Item property names"],
     e2e: [],
     note: "The lists are sample values, not your tenant's reference data.",
   },
   {
     id: "R4", text: "Copy-specific fields can never be saved in a template.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Editor banner; Add item shows copy fields blank",
-    tests: ["R4: template keys and forbidden keys never overlap", "R4: stored templates lose any copy-specific key", "R4: applying a template never fills copy-specific fields"],
+    tests: ["R4: template keys and forbidden keys never overlap", "R4: stored templates lose any copy-specific key", "R4: applying a template never fills copy-specific fields", "R4: copy-specific values map to their own FOLIO fields and never into template fields", "R4: the Duplicate item strip list removes id, hrid, order, barcode and lastCheckIn", "R4: a stored template carrying a barcode still opens the form with an empty barcode"],
     e2e: ["R4: e2e copy-specific fields are on the form but never pre-filled"],
   },
   {
@@ -64,31 +64,31 @@ export const REQUIREMENTS: readonly Requirement[] = [
   {
     id: "R7", text: "Fields filled from a template are marked, and every value stays editable.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Add item: \"From template\" tags (step 3)",
-    tests: ["R7: filled fields are tagged, empty ones are not", "R7: editing a field removes its tag and marks it as a manual edit"],
+    tests: ["R7: filled fields are tagged, empty ones are not", "R7: editing a field removes its tag and marks it as a manual edit", "R7: applying a template alone never asks about unsaved changes", "R7: a changed value asks first"],
     e2e: ["R7: e2e step 3, Add item opens pre-filled with tags and an edited field loses its tag"],
   },
   {
     id: "R8", text: "Switching template after changing a field asks first: Keep my values or Apply template.",
     priority: "Should", phase: 1, status: "Demonstrated", where: "Add item: edit a field, then switch template (step 4)",
-    tests: ["R8: Keep my values leaves edited fields alone and fills the rest", "R8: Apply template replaces everything", "R8: the dialog names the fields that would be kept"],
+    tests: ["R8: Keep my values leaves edited fields alone and fills the rest", "R8: Apply template replaces everything", "R8: the dialog names the fields that would be kept", "R8: only edited template fields count as the cataloger's own values", "R8: typed copy-specific values are carried over a template switch"],
     e2e: ["R8: e2e step 4, switching after an edit asks first; Keep keeps the edit, Apply replaces it"],
   },
   {
     id: "R9", text: "With no template, Add item works exactly as today.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Add item as Sam before setting a default (step 1)",
-    tests: ["R9: works exactly as today when there is no template"],
+    tests: ["R9: works exactly as today when there is no template", "R9: with no template, Save stays disabled until a field changes, as in FOLIO today"],
     e2e: ["R9: e2e step 1, Sam's Add item opens blank with no From template tags"],
   },
   {
     id: "R10", text: "A pre-filled item can be saved without editing a template value.",
     priority: "Should", phase: 1, status: "Demonstrated", where: "Add item: Save & close right after opening (step 3)",
-    tests: ["R10: a pre-filled form can be saved without editing anything"],
+    tests: ["R10: a pre-filled form can be saved without editing anything", "R10: a form opened from a template can be saved without any change", "R10: Save is disabled while a save is running"],
     e2e: ["R10: e2e step 1, presenter mode shows the Today in FOLIO note", "R10: e2e step 3, a pre-filled item saves without editing and appears under its holdings"],
   },
   {
     id: "R11", text: "The form's usual checks still apply: material type and permanent loan type are required; barcodes must be unique.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Add item: save with a duplicate barcode (step 5)",
-    tests: ["R11: requires material type and permanent loan type", "R11: rejects a duplicate barcode but allows a blank one", "R11: a second save after Save & keep editing updates the same item"],
+    tests: ["R11: requires material type and permanent loan type", "R11: rejects a duplicate barcode but allows a blank one", "R11: a second save after Save & keep editing updates the same item", "R11: material type and permanent loan type are required, with FOLIO's message", "R11: a note row needs both its type and its text", "R11: a barcode is checked unless it is empty or unchanged from the opened item"],
     e2e: ["R11: e2e step 5, a duplicate barcode is refused with an announced error", "R11: e2e required fields are checked on a blank form", "R11: e2e Save & keep editing keeps the saved item open"],
   },
   {
@@ -112,8 +112,8 @@ export const REQUIREMENTS: readonly Requirement[] = [
   },
   {
     id: "R15", text: "If a template's value was later deleted or disabled, or a cataloger's default template was deleted, the form opens without it and says so.",
-    priority: "Should", phase: 1, status: "Demonstrated", where: "Demo controls › disable \"Reading room\" (step 6)",
-    tests: ["R15: opens blank and explains when the default template was deleted", "R15: a disabled value is left blank and named in a message"],
+    priority: "Should", phase: 1, status: "Demonstrated", where: "Demo controls › delete the loan type \"Reading room\", mark \"Gorgas Library > Reference\" inactive (step 6)",
+    tests: ["R15: opens blank and explains when the default template was deleted", "R15: a deleted loan type is left blank and named in a message", "R15: an inactive location is left blank and named in a message", "R15: deleted loan types and inactive locations are recognised by id"],
     e2e: ["R15: e2e step 6, a disabled loan type is left blank and named in a message", "R15: e2e step 6, a deleted default opens the form without it and says so"],
   },
   {

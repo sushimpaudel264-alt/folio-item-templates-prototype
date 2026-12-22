@@ -60,7 +60,15 @@ h1:focus { outline: none; }
 
 /* Fields. Template-filled fields get a blue left edge as well as the tag (R7). */
 .fld { margin-bottom: 0.75rem; }
-.fld.filled input[type=text], .fld.filled select { border-left: 4px solid var(--primary); }
+.fld.filled input[type=text], .fld.filled select, .fld.filled textarea { border-left: 4px solid var(--primary); }
+.fld.rows.filled { border-left: 4px solid var(--primary); padding-left: 8px; }
+.rowfields { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; width: 100%; }
+.rowfields > div { min-width: 8rem; }
+.rowfields .fld { margin-bottom: 0; }
+.headlabels { display: flex; gap: 8px; width: 100%; }
+.subhead { font-size: var(--font-size-medium); font-weight: var(--text-weight-bold); margin: 0.5rem 0; }
+.expandall { display: flex; justify-content: flex-end; margin-bottom: 0.5rem; }
+.proposed { align-self: center; margin-right: 4px; padding: 0 6px; border: 1px dashed #8a5300; border-radius: 999px; color: #6b4100; font-size: var(--font-size-small); }
 .tag { display: inline-block; margin-left: 0.5em; padding: 0 6px; border-radius: 999px; background: #e3eef9; color: #0f4377; font-size: var(--font-size-small); font-weight: var(--text-weight-medium); line-height: 1.5; vertical-align: 1px; }
 .tagline { margin-bottom: 0.25rem; }
 fieldset.rows, fieldset.plainset { border: 0; padding: 0; margin: 0 0 0.75rem; min-width: 0; }
