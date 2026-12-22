@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { Card } from "../../components/ui";
+import type { ReactNode } from "react";
+import { Block, PageHeading } from "../../components/ui";
 import { DECISIONS, IN_SCOPE, LIMITS, OUT_OF_SCOPE, PHASE_2 } from "../../demo/content";
 import { WALKTHROUGH } from "../../demo/walkthrough";
 import * as S from "../../state/store";
 import type { DemoPage } from "../../state/store";
+import { Button, Checkbox, KeyValue, NavList, NavListItem, NavListSection, Pane, Paneset } from "../../stripes";
 import { Controls } from "./Controls";
 import { Coverage } from "./Coverage";
 
@@ -18,33 +19,29 @@ const PAGES: readonly { page: DemoPage; label: string }[] = [
 
 export function DemoScreen({ page }: { page: DemoPage }) {
   const title = PAGES.find((p) => p.page === page)?.label ?? "Demo";
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, [page]);
   return (
-    <div>
-      <h1 ref={heading} tabIndex={-1}>{title}</h1>
-      <p className="sub">Demo pages. They are not part of the proposed feature.</p>
-      <div className="split">
-        <nav className="card nav" aria-label="Demo">
-          <ul>
+    <Paneset>
+      <Pane id="demo-nav" defaultWidth="20%" paneTitle="Demo">
+        <NavList aria-label="Demo">
+          <NavListSection className="navsection">
             {PAGES.map((p) => (
-              <li key={p.page}>
-                <button type="button" className={p.page === page ? "navon" : ""} aria-current={p.page === page ? "page" : undefined}
-                  onClick={() => S.go({ name: "demo", page: p.page })}>{p.label}</button>
-              </li>
+              <NavListItem key={p.page} type="button" isActive={p.page === page} aria-current={p.page === page ? "page" : undefined}
+                onClick={() => S.go({ name: "demo", page: p.page })}>{p.label}</NavListItem>
             ))}
-          </ul>
-        </nav>
-        <div className="stack">
-          {page === "walkthrough" && <Walkthrough />}
-          {page === "coverage" && <Coverage />}
-          {page === "decisions" && <Decisions />}
-          {page === "scope" && <Scope />}
-          {page === "limits" && <Limits />}
-          {page === "controls" && <Controls />}
-        </div>
-      </div>
-    </div>
+          </NavListSection>
+        </NavList>
+        <p className="fieldhint navnote">Demo pages. They are not part of the proposed feature.</p>
+      </Pane>
+      <Pane id="demo-page" defaultWidth="fill" paneTitle={title}>
+        <PageHeading focusKey={page}>{title}</PageHeading>
+        {page === "walkthrough" && <Walkthrough />}
+        {page === "coverage" && <Coverage />}
+        {page === "decisions" && <Decisions />}
+        {page === "scope" && <Scope />}
+        {page === "limits" && <Limits />}
+        {page === "controls" && <Controls />}
+      </Pane>
+    </Paneset>
   );
 }
 
@@ -52,24 +49,19 @@ function Walkthrough() {
   const { presenter, step } = S.useAppState();
   return (
     <>
-      <Card title="Presenter mode">
-        <div className="fld check">
-          <input id="presenter" type="checkbox" checked={presenter} onChange={(e) => S.setPresenter(e.target.checked)} />
-          <label htmlFor="presenter">Show the walkthrough bar on every screen, and presenter notes</label>
-        </div>
-        <p className="hint">Total time: about 9 minutes. Start with Reset demo for a clean run.</p>
-      </Card>
+      <Block title="Presenter mode">
+        <Checkbox id="presenter" label="Show the walkthrough bar on every screen, and presenter notes" checked={presenter}
+          onChange={(e) => S.setPresenter(e.target.checked)} />
+        <p className="fieldhint">Total time: about 9 minutes. Start with Reset demo for a clean run.</p>
+      </Block>
       <ol className="steps">
         {WALKTHROUGH.map((s, i) => (
-          <li key={s.title} className={"card" + (presenter && i === step ? " current" : "")}>
-            <div className="bar">
-              <h2 className="h2">{i + 1}. {s.title} <span className="hint">({s.minutes})</span></h2>
-              <span className="sp" />
-              <button type="button" className="btn sm" onClick={() => { S.setStep(i); s.go(); }}
-                aria-label={`Go to step ${i + 1}, ${s.title}`}>Go to step</button>
-            </div>
-            <p className="hint">{s.setup}</p>
-            <ul>{s.show.map((x) => <li key={x}>{x}</li>)}</ul>
+          <li key={s.title} className={"step" + (presenter && i === step ? " current" : "")}>
+            <Block title={`${i + 1}. ${s.title} (${s.minutes})`}
+              actions={<Button marginBottom0 onClick={() => { S.setStep(i); s.go(); }} aria-label={`Go to step ${i + 1}, ${s.title}`}>Go to step</Button>}>
+              <p className="fieldhint">{s.setup}</p>
+              <ul>{s.show.map((x) => <li key={x}>{x}</li>)}</ul>
+            </Block>
           </li>
         ))}
       </ol>
@@ -82,27 +74,25 @@ function Decisions() {
     <>
       <p className="lead">Seven decisions are needed before the student project can start. Each has a recommendation from the proposal.</p>
       {DECISIONS.map((d, i) => (
-        <Card key={d.question} title={`${i + 1}. ${d.question}`}>
-          <dl className="dl">
-            <dt>Options</dt><dd>{d.options}</dd>
-            <dt>Recommendation</dt><dd><b>{d.recommendation}</b></dd>
-            <dt>Who decides</dt><dd>{d.who}</dd>
-          </dl>
-        </Card>
+        <Block key={d.question} title={`${i + 1}. ${d.question}`}>
+          <KeyValue label="Options" value={d.options} />
+          <KeyValue label="Recommendation" value={<b>{d.recommendation}</b>} />
+          <KeyValue label="Who decides" value={d.who} />
+        </Block>
       ))}
     </>
   );
 }
 
 function List({ title, items, children }: { title: string; items: readonly string[]; children?: ReactNode }) {
-  return <Card title={title}>{children}<ul className="plain">{items.map((x) => <li key={x}>{x}</li>)}</ul></Card>;
+  return <Block title={title}>{children}<ul className="plain">{items.map((x) => <li key={x}>{x}</li>)}</ul></Block>;
 }
 
 function Scope() {
   return (
     <>
       <List title="In scope: Phase 1, proof of concept proposed" items={IN_SCOPE} />
-      <List title="Phase 2" items={PHASE_2}><p className="hint">Shown as disabled entries in Settings. Not built.</p></List>
+      <List title="Phase 2" items={PHASE_2}><p className="fieldhint">Shown as disabled entries in Settings. Not built.</p></List>
       <List title="Out of scope" items={OUT_OF_SCOPE} />
     </>
   );
@@ -111,7 +101,7 @@ function Scope() {
 function Limits() {
   return (
     <List title="Limits of this prototype" items={LIMITS}>
-      <p className="hint">The prototype shows how the feature would work for catalogers. It does not show that it can be built inside FOLIO.</p>
+      <p className="fieldhint">The prototype shows how the feature would work for catalogers. It does not show that it can be built inside FOLIO.</p>
     </List>
   );
 }

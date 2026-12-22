@@ -73,7 +73,9 @@ export const PHASE_2: readonly string[] = [
 ];
 
 export const LIMITS: readonly string[] = [
-  "It does not run inside FOLIO or Stripes. It is a separate web page with sample data.",
+  "It does not run inside FOLIO. It is a separate web page with sample data.",
+  "Its screens use FOLIO's Stripes component library (@folio/stripes-components 13), but not the Stripes platform (stripes-core): there is no FOLIO login, back end, permission check or translation set.",
+  "It does not use ui-inventory's code. The Inventory screens are rebuilt from Stripes components to look like them, so details differ from the real Add item form.",
   "Adding a Template menu to the real Add item form is not confirmed to be possible.",
   "Storing templates and per-user defaults in mod-settings is untested.",
   "The permission names are proposed. They have not been checked against any FOLIO release.",

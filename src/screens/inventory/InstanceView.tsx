@@ -1,55 +1,58 @@
-import { useEffect, useRef } from "react";
-import { Card, ToastRegion } from "../../components/ui";
+import { PageHeading } from "../../components/ui";
+import type { SavedItem } from "../../domain/types";
 import * as S from "../../state/store";
+import { Accordion, AccordionSet, Button, Col, H2, KeyValue, MultiColumnList, Pane, Paneset, Row } from "../../stripes";
 
 export const holdingsLabel = (h: { location: string; callNumber: string }) => `Holdings: ${h.location} > ${h.callNumber}`;
 
 export function InstanceView() {
-  const { data, toast, presenter } = S.useAppState();
+  const { data, presenter } = S.useAppState();
   const { instance, holdings } = data;
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, []);
   const items = data.items.filter((i) => i.holdingsId === holdings.id);
 
   return (
-    <div>
-      <h1 ref={heading} tabIndex={-1}>{instance.title}</h1>
-      <p className="sub">Instance · HRID {instance.hrid} · {instance.publication} · Sample record</p>
-      <ToastRegion toast={toast} />
-      <Card title="Holdings">
-        <div className="hold">
-          <div className="bar">
-            <h3 className="h3">{holdingsLabel(holdings)}</h3>
-            <span className="sp" />
-            <button type="button" className="btn sm fill" onClick={S.openAddItem}>Add item</button>
-          </div>
-          <div className="tablewrap">
-            <table>
-              <caption className="sr-only">Items on {holdingsLabel(holdings)}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Item: barcode</th><th scope="col">Status</th><th scope="col">Copy number</th>
-                  <th scope="col">Material type</th><th scope="col">Loan type</th><th scope="col">Volume</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((i) => (
-                  <tr key={i.hrid}>
-                    <td>
-                      <button type="button" className="linkbtn plain" onClick={() => S.go({ name: "item", hrid: i.hrid })}>
-                        {i.barcode || "(no barcode)"}
-                      </button>
-                      <div className="hint">{i.hrid}</div>
-                    </td>
-                    <td>{i.status}</td><td>{i.copyNumber || "–"}</td><td>{i.materialType}</td><td>{i.permLoan}</td><td>{i.volume || "–"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+    <Paneset>
+      <Pane id="instance" defaultWidth="fill" paneTitle={`Instance • ${instance.title}`} paneSub={`HRID ${instance.hrid}`}>
+        <PageHeading>{instance.title}</PageHeading>
+        <p className="lead">Instance · HRID {instance.hrid} · {instance.publication} · Sample record</p>
+        <AccordionSet>
+          <Accordion id="instance-admin" label="Administrative data" headerProps={H2}>
+            <Row>
+              <Col xs={3}><KeyValue label="Instance HRID" value={instance.hrid} /></Col>
+              <Col xs={3}><KeyValue label="Source" value="MARC" /></Col>
+              <Col xs={6}><KeyValue label="Publication" value={instance.publication} /></Col>
+            </Row>
+          </Accordion>
+          <Accordion id="instance-holdings" label="Holdings" headerProps={H2}>
+            <section className="holdings" aria-label={holdingsLabel(holdings)}>
+              <div className="holdingshead">
+                <h3 className="holdingstitle">{holdingsLabel(holdings)}</h3>
+                <Button id="clickable-add-item" buttonStyle="primary" marginBottom0 onClick={S.openAddItem}>Add item</Button>
+              </div>
+              <MultiColumnList<SavedItem>
+                id="holdings-items"
+                ariaLabel={`Items on ${holdingsLabel(holdings)}`}
+                contentData={items}
+                visibleColumns={["barcode", "status", "copyNumber", "materialType", "permLoan", "volume"]}
+                columnMapping={{ barcode: "Item: barcode", status: "Status", copyNumber: "Copy number", materialType: "Material type", permLoan: "Loan type", volume: "Volume" }}
+                formatter={{
+                  barcode: (i) => (
+                    <div>
+                      <button type="button" className="linkbtn" onClick={() => S.go({ name: "item", hrid: i.hrid })}>{i.barcode || "(no barcode)"}</button>
+                      <div className="fieldhint">{i.hrid}</div>
+                    </div>
+                  ),
+                  copyNumber: (i) => i.copyNumber || "–",
+                  volume: (i) => i.volume || "–",
+                }}
+                interactive={false}
+                isEmptyMessage="No items yet."
+              />
+            </section>
+          </Accordion>
+        </AccordionSet>
         {presenter && <p className="presenter">Presenter note: this screen is unchanged from today. Staff open the instance and click Add item on the right holdings record.</p>}
-      </Card>
-    </div>
+      </Pane>
+    </Paneset>
   );
 }

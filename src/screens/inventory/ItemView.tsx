@@ -1,9 +1,9 @@
-import { useEffect, useRef } from "react";
-import { Card, ToastRegion } from "../../components/ui";
+import { PageHeading } from "../../components/ui";
 import { COPY_LABELS, FIELD_LABELS, SAMPLE_INSTANCE, TEMPLATE_KEYS } from "../../domain/data";
 import { isEmptyValue } from "../../domain/logic";
 import type { CopyFields, SavedItem, TemplateFields, TemplateKey } from "../../domain/types";
 import * as S from "../../state/store";
+import { Accordion, AccordionSet, Button, Col, H2, KeyValue, Pane, Paneset, Row } from "../../stripes";
 import { holdingsLabel } from "./InstanceView";
 
 function show(v: TemplateFields[TemplateKey]): string {
@@ -18,54 +18,56 @@ function show(v: TemplateFields[TemplateKey]): string {
 
 /** The saved item, linked to its holdings and instance (R16). It keeps its own copy of every value (R14). */
 export function ItemView({ hrid }: { hrid: string }) {
-  const { data, toast } = S.useAppState();
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, [hrid]);
+  const { data } = S.useAppState();
+  const back = () => S.go({ name: "instance" });
   const item: SavedItem | undefined = data.items.find((i) => i.hrid === hrid);
   if (!item) {
     return (
-      <div>
-        <h1 ref={heading} tabIndex={-1}>Item not found</h1>
-        <button type="button" className="btn" onClick={() => S.go({ name: "instance" })}>Back to the instance</button>
-      </div>
+      <Paneset>
+        <Pane id="item" defaultWidth="fill" paneTitle="Item" dismissible onClose={back}>
+          <PageHeading focusKey={hrid}>Item not found</PageHeading>
+          <Button onClick={back}>Back to the instance</Button>
+        </Pane>
+      </Paneset>
     );
   }
   const holdings = data.holdings.id === item.holdingsId ? data.holdings : null;
   const unchanged = JSON.stringify(data.instance) === JSON.stringify(SAMPLE_INSTANCE);
   const filled = TEMPLATE_KEYS.filter((k) => !isEmptyValue(item[k]));
   const copyFilled = (Object.keys(COPY_LABELS) as (keyof CopyFields)[]).filter((k) => item[k] !== "");
+  const title = `Item · ${item.barcode || "no barcode"} · ${item.status}`;
 
   return (
-    <div>
-      <h1 ref={heading} tabIndex={-1}>Item · {item.barcode || "no barcode"} · {item.status}</h1>
-      <p className="sub">HRID {item.hrid} · {data.instance.title}</p>
-      <ToastRegion toast={toast} />
-      <Card title="Linked records">
-        <dl className="dl">
-          <dt>Instance</dt><dd>{data.instance.title} ({data.instance.hrid})</dd>
-          <dt>Holdings</dt><dd>{holdings ? holdingsLabel(holdings) : "Not found"}</dd>
-          <dt>Instance and MARC record</dt>
-          <dd>{unchanged ? "Unchanged. Compared field by field with the original sample record." : "Changed (this should never happen)"}</dd>
-        </dl>
-        <details>
-          <summary>Show the sample MARC fields</summary>
-          <pre className="marc">{data.instance.marc.join("\n")}</pre>
-        </details>
-      </Card>
-      <Card title="Item record">
-        <p className="hint">This item keeps its own copy of every value. Editing or deleting a template later does not change it.</p>
-        <dl className="dl">
-          <dt>Barcode</dt><dd>{item.barcode || "None"}</dd>
-          <dt>Status</dt><dd>{item.status}</dd>
-          {copyFilled.map((k) => <Row key={k} label={COPY_LABELS[k]} value={item[k]} />)}
-          {filled.map((k) => <Row key={k} label={FIELD_LABELS[k]} value={show(item[k])} />)}
-        </dl>
-      </Card>
-      <button type="button" className="btn" onClick={() => S.go({ name: "instance" })}>Back to the instance</button>
-    </div>
+    <Paneset>
+      <Pane id="item" defaultWidth="fill" paneTitle={title} paneSub={`HRID ${item.hrid} · ${data.instance.title}`} dismissible onClose={back}>
+        <PageHeading focusKey={hrid}>{title}</PageHeading>
+        <AccordionSet>
+          <Accordion id="item-linked" label="Linked records" headerProps={H2}>
+              <Row>
+                <Col xs={12} md={4}><KeyValue label="Instance" value={`${data.instance.title} (${data.instance.hrid})`} /></Col>
+                <Col xs={12} md={4}><KeyValue label="Holdings" value={holdings ? holdingsLabel(holdings) : "Not found"} /></Col>
+                <Col xs={12} md={4}>
+                  <KeyValue label="Instance and MARC record"
+                    value={unchanged ? "Unchanged. Compared field by field with the original sample record." : "Changed (this should never happen)"} />
+                </Col>
+              </Row>
+              <details>
+                <summary>Show the sample MARC fields</summary>
+                <pre className="marc">{data.instance.marc.join("\n")}</pre>
+              </details>
+          </Accordion>
+          <Accordion id="item-record" label="Item record" headerProps={H2}>
+              <p className="fieldhint">This item keeps its own copy of every value. Editing or deleting a template later does not change it.</p>
+              <Row>
+                <Col xs={6} md={3}><KeyValue label="Barcode" value={item.barcode || "None"} /></Col>
+                <Col xs={6} md={3}><KeyValue label="Status" value={item.status} /></Col>
+                {copyFilled.map((k) => <Col key={k} xs={6} md={3}><KeyValue label={COPY_LABELS[k]} value={<span className="wrap">{item[k]}</span>} /></Col>)}
+                {filled.map((k) => <Col key={k} xs={6} md={3}><KeyValue label={FIELD_LABELS[k]} value={<span className="wrap">{show(item[k])}</span>} /></Col>)}
+              </Row>
+          </Accordion>
+        </AccordionSet>
+        <Button onClick={back}>Back to the instance</Button>
+      </Pane>
+    </Paneset>
   );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return <><dt>{label}</dt><dd className="wrap">{value}</dd></>;
 }

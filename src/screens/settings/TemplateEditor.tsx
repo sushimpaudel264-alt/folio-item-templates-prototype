@@ -1,7 +1,9 @@
-import { useEffect, useRef } from "react";
-import { FieldShell, TemplateField } from "../../components/fields";
+import { useEffect } from "react";
+import { TemplateField, Text } from "../../components/fields";
+import { PageHeading, Section } from "../../components/ui";
 import type { TemplateKey } from "../../domain/types";
 import * as S from "../../state/store";
+import { AccordionSet, Button, Col, MessageBanner, Pane, PaneFooter, Paneset, Row } from "../../stripes";
 
 /** The template editor's sections, in the order of FOLIO's Item form. */
 export const EDITOR_SECTIONS: readonly { title: string; keys: readonly TemplateKey[]; hint?: string }[] = [
@@ -17,51 +19,56 @@ export const EDITOR_SECTIONS: readonly { title: string; keys: readonly TemplateK
 export const NEVER_IN_TEMPLATE =
   "Never saved in a template: barcode, accession number, item identifier, former identifiers, HRID, call number, enumeration, chronology, volume, year and caption, display summary, condition (missing pieces, damaged status), status, bound-with titles and the holdings link.";
 
+const WIDE: readonly TemplateKey[] = ["statCodes", "adminNotes", "itemNotes", "circNotes", "electronicAccess"];
+
 export function TemplateEditor() {
   const { draft, data } = S.useAppState();
-  const nameRef = useRef<HTMLInputElement>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (S.hasNavigated()) heading.current?.focus(); }, []);
-  useEffect(() => { if (draft?.nameError) nameRef.current?.focus(); }, [draft?.nameError]);
+  useEffect(() => { if (draft?.nameError) document.getElementById("e-name")?.focus(); }, [draft?.nameError]);
   if (!draft) return null;
+  const title = `${draft.id ? "Edit" : "Create"} item template`;
+  const cancel = () => S.go({ name: "settings" });
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); S.saveDraft(); }} noValidate>
-      <h1 ref={heading} tabIndex={-1}>{draft.id ? "Edit" : "Create"} item template</h1>
-      <p className="sub">Settings › Inventory › Templates › Item templates</p>
-      <div className="card">
-        <div className="black" role="note">{NEVER_IN_TEMPLATE}</div>
-        <h2 className="sec">Template information</h2>
-        <div className="row">
-          <FieldShell id="e-name" label="Name" required error={draft.nameError || undefined}>
-            {(d) => (
-              <input ref={nameRef} id="e-name" type="text" value={draft.name} required aria-required="true"
-                aria-invalid={draft.nameError ? true : undefined} aria-describedby={d}
-                onChange={(e) => S.updateDraft({ name: e.target.value, nameError: "" })} />
-            )}
-          </FieldShell>
-          <FieldShell id="e-desc" label="Description">
-            {(d) => <input id="e-desc" type="text" value={draft.desc} aria-describedby={d} onChange={(e) => S.updateDraft({ desc: e.target.value })} />}
-          </FieldShell>
-        </div>
-        {EDITOR_SECTIONS.map((sec, i) => (
-          <section key={sec.title} aria-labelledby={`es-${i}`}>
-            <h2 className="sec" id={`es-${i}`}>{sec.title}</h2>
-            {sec.hint && <p className="hint">{sec.hint}</p>}
-            <div className="row">
-              {sec.keys.map((k) => (
-                <TemplateField key={k} k={k} values={draft} onChange={S.setDraftField} idPrefix="e" disabled={data.disabled}
-                  hideLegend={sec.keys.length === 1} />
-              ))}
+    <form className="fullform" onSubmit={(e) => { e.preventDefault(); S.saveDraft(); }} noValidate aria-label={title}>
+      <Paneset>
+        <Pane id="template-editor" defaultWidth="fill" paneTitle={title} paneSub="Settings › Inventory › Item templates" dismissible onClose={cancel}
+          footer={<PaneFooter
+            renderStart={<Button buttonStyle="default mega" marginBottom0 onClick={cancel}>Cancel</Button>}
+            renderEnd={<Button buttonStyle="primary mega" type="submit" marginBottom0>Save &amp; close</Button>} />}>
+          <div className="formbody">
+            <PageHeading>{title}</PageHeading>
+            <div role="note" className="neverbanner">
+              <MessageBanner type="warning" aria-live="off">{NEVER_IN_TEMPLATE}</MessageBanner>
             </div>
-          </section>
-        ))}
-        <p className="hint">Only Name is required. Save just the values worth repeating and leave the rest blank. Material type and permanent loan type are still required when an item is saved.</p>
-        <div className="foot">
-          <button type="button" className="btn" onClick={() => S.go({ name: "settings" })}>Cancel</button>
-          <button type="submit" className="btn fill">Save &amp; close</button>
-        </div>
-      </div>
+            <AccordionSet>
+              <Section id="es-info" title="Template information">
+                <Row className="fieldrow">
+                  <Col xs={12} md={6}>
+                    <Text id="e-name" label="Name" required value={draft.name} error={draft.nameError || undefined}
+                      onChange={(v) => S.updateDraft({ name: v, nameError: "" })} />
+                  </Col>
+                  <Col xs={12} md={6}>
+                    <Text id="e-desc" label="Description" value={draft.desc} onChange={(v) => S.updateDraft({ desc: v })} />
+                  </Col>
+                </Row>
+              </Section>
+              {EDITOR_SECTIONS.map((sec, i) => (
+                <Section key={sec.title} id={`es-${i}`} title={sec.title} {...(sec.hint ? { hint: sec.hint } : {})}>
+                  <Row className="fieldrow">
+                    {sec.keys.map((k) => (
+                      <Col key={k} xs={12} md={WIDE.includes(k) ? 12 : 4}>
+                        <TemplateField k={k} values={draft} onChange={S.setDraftField} idPrefix="e" disabled={data.disabled}
+                          hideLegend={sec.keys.length === 1} />
+                      </Col>
+                    ))}
+                  </Row>
+                </Section>
+              ))}
+            </AccordionSet>
+            <p className="fieldhint">Only Name is required. Save just the values worth repeating and leave the rest blank. Material type and permanent loan type are still required when an item is saved.</p>
+          </div>
+        </Pane>
+      </Paneset>
     </form>
   );
 }

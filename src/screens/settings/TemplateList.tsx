@@ -1,37 +1,35 @@
 import { useState } from "react";
+import { ActionsMenu, Block, Dialog, PageHeading, StaticTable, type MenuItem } from "../../components/ui";
 import { PERMISSIONS } from "../../domain/data";
 import type { ItemTemplate } from "../../domain/types";
-import { ActionsMenu, Card, Dialog, ToastRegion, type MenuItem } from "../../components/ui";
 import * as S from "../../state/store";
+import { Button, MultiColumnList, NavList, NavListItem, NavListSection, Pane, Paneset } from "../../stripes";
 
+/** Settings › Inventory, as the second Settings pane in FOLIO. Only Item templates is part of the prototype. */
 export function SettingsNav() {
   return (
-    <nav className="card nav" aria-label="Settings">
-      <h2 className="navh">Inventory</h2>
-      <ul>
-        <li><span className="navoff">Loan types</span></li>
-        <li><span className="navoff">Material types</span></li>
-        <li><span className="navoff">Number generator options</span></li>
-      </ul>
-      <h2 className="navh">Templates</h2>
-      <ul>
-        <li><button type="button" className="navon" aria-current="page" onClick={() => S.go({ name: "settings" })}>Item templates</button></li>
-        <li>
-          <span className="navoff" aria-disabled="true">Holdings templates</span>
-          <span className="phase">Phase 2, not built (R19)</span>
-        </li>
-        <li>
-          <span className="navoff" aria-disabled="true">Assign to users</span>
-          <span className="phase">Phase 2, not built (R18)</span>
-        </li>
-      </ul>
-      <p className="hint">The other Inventory settings are not part of this prototype.</p>
-    </nav>
+    <Pane id="settings-nav" defaultWidth="20%" paneTitle="Inventory">
+      <NavList aria-label="Settings">
+        <NavListSection label="Items" className="navsection">
+          <span className="navoff">Loan types</span>
+          <span className="navoff">Material types</span>
+          <span className="navoff">Number generator options</span>
+        </NavListSection>
+        <NavListSection label="Templates" className="navsection">
+          <NavListItem type="button" isActive aria-current="page" onClick={() => S.go({ name: "settings" })}>Item templates</NavListItem>
+          <span className="navoff" aria-disabled="true">Holdings templates <span className="phase">Phase 2, not built (R19)</span></span>
+          <span className="navoff" aria-disabled="true">Assign to users <span className="phase">Phase 2, not built (R18)</span></span>
+        </NavListSection>
+      </NavList>
+      <p className="fieldhint navnote">The other Inventory settings are not part of this prototype.</p>
+    </Pane>
   );
 }
 
+interface TemplateRow { id: string; name: string; desc: string; materialType: string; permLoan: string; template: ItemTemplate }
+
 export function TemplateList() {
-  const { data, persona, toast } = S.useAppState();
+  const { data, persona } = S.useAppState();
   const [toDelete, setToDelete] = useState<ItemTemplate | null>(null);
   const option1 = data.mode === "option1";
   const myDefault = data.defaults[persona];
@@ -46,74 +44,61 @@ export function TemplateList() {
         ? { label: "Remove as my default", onSelect: S.clearMyDefault }
         : { label: "Set as my default", onSelect: () => S.setMyDefault(t.id) });
     }
-    if (S.can("template.delete")) items.push({ label: "Delete", danger: true, onSelect: () => setToDelete(t) });
+    if (S.can("template.delete")) items.push({ label: "Delete", onSelect: () => setToDelete(t) });
     return items;
   };
 
+  const rows: TemplateRow[] = data.templates.map((t) => ({ id: t.id, name: t.name, desc: t.desc, materialType: t.materialType, permLoan: t.permLoan, template: t }));
+  const columns = ["name", "materialType", "permLoan", ...(option1 ? ["myDefault"] : []), "actions"];
+
   return (
-    <div>
-      <h1>Settings › Inventory › Item templates</h1>
-      <p className="sub">
-        {data.templates.length} templates, shared by everyone.{" "}
-        {manager ? "Cataloging managers create and edit them here." : "Ask a cataloging manager to change templates."}
-        {!option1 && " Option 3 is on: there are no default templates; catalogers pick theirs from the Template menu."}
-      </p>
-      <div className="split">
-        <SettingsNav />
-        <div className="stack">
-          <ToastRegion toast={toast} />
-          <Card title="Item templates" actions={manager ? <button type="button" className="btn fill" onClick={S.newTemplate}>New</button> : null}>
-            <div className="tablewrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th scope="col">Name</th><th scope="col">Material type</th><th scope="col">Permanent loan type</th>
-                    {option1 && <th scope="col">My default</th>}
-                    <th scope="col"><span className="sr-only">Actions</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.templates.length === 0 && <tr><td colSpan={5} className="hint">No templates yet.</td></tr>}
-                  {data.templates.map((t) => {
-                    const items = menuFor(t);
-                    return (
-                      <tr key={t.id}>
-                        <td><b className="wrap">{t.name}</b>{t.desc && <div className="hint wrap">{t.desc}</div>}</td>
-                        <td>{t.materialType || "–"}</td>
-                        <td>{t.permLoan || "–"}</td>
-                        {option1 && <td>{myDefault === t.id ? <span className="badge">My default</span> : <span className="sr-only">No</span>}</td>}
-                        <td className="right">{items.length > 0 && <ActionsMenu label={`Actions for ${t.name}`} items={items} />}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-          <Card title="Who can do what (proposed permissions)">
-            <p className="hint">Permission names are proposed. They have not been checked against any FOLIO release.</p>
-            <div className="tablewrap">
-              <table>
-                <thead><tr><th scope="col">Who</th><th scope="col">Can</th><th scope="col">Proposed permission</th></tr></thead>
-                <tbody>
-                  {PERMISSIONS.map((p) => (
-                    <tr key={p.who}><td>{p.who}</td><td>{p.can}</td><td><code>{p.name}</code></td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-        </div>
-      </div>
+    <Paneset>
+      <SettingsNav />
+      <Pane id="item-templates" defaultWidth="fill" paneTitle="Item templates" paneSub={`${data.templates.length} templates`}
+        lastMenu={manager ? <Button buttonStyle="primary" marginBottom0 onClick={S.newTemplate}>New</Button> : undefined}>
+        <PageHeading>Settings › Inventory › Item templates</PageHeading>
+        <p className="lead">
+          Templates are shared by everyone.{" "}
+          {manager ? "Cataloging managers create and edit them here." : "Ask a cataloging manager to change templates."}
+          {!option1 && " Option 3 is on: there are no default templates; catalogers pick theirs from the Template menu."}
+        </p>
+        <MultiColumnList<TemplateRow>
+          id="templates-list"
+          ariaLabel="Item templates"
+          contentData={rows}
+          visibleColumns={columns}
+          columnMapping={{ name: "Name", materialType: "Material type", permLoan: "Permanent loan type", myDefault: "My default", actions: <span className="sr-only">Actions</span> }}
+          columnWidths={{ name: "34%", materialType: "18%", permLoan: "20%", myDefault: "13%", actions: "15%" }}
+          formatter={{
+            name: (r) => <div><b className="wrap">{r.name}</b>{r.desc && <div className="fieldhint wrap">{r.desc}</div>}</div>,
+            materialType: (r) => r.materialType || "–",
+            permLoan: (r) => r.permLoan || "–",
+            myDefault: (r) => (myDefault === r.id ? <span className="badge">My default</span> : <span className="sr-only">No</span>),
+            actions: (r) => {
+              const items = menuFor(r.template);
+              return items.length > 0 ? <ActionsMenu label={`Actions for ${r.name}`} items={items} /> : null;
+            },
+          }}
+          interactive={false}
+          wrapCells
+          isEmptyMessage="No templates yet."
+        />
+        <Block title="Who can do what (proposed permissions)">
+          <p className="fieldhint">Permission names are proposed. They have not been checked against any FOLIO release.</p>
+          <StaticTable label="Proposed permissions" rows={PERMISSIONS}
+            columns={[{ key: "who", title: "Who" }, { key: "can", title: "Can" }, { key: "name", title: "Proposed permission" }]}
+            cell={(p, key) => (key === "who" ? p.who : key === "can" ? p.can : <code>{p.name}</code>)} />
+        </Block>
+      </Pane>
       {toDelete && (
         <Dialog title={`Delete "${toDelete.name}"?`} onCancel={() => setToDelete(null)}
           footer={<>
-            <button type="button" className="btn" data-autofocus onClick={() => setToDelete(null)}>Cancel</button>
-            <button type="button" className="btn fill danger" onClick={() => { S.deleteTemplate(toDelete.id); setToDelete(null); }}>Delete</button>
+            <Button buttonStyle="danger" marginBottom0 onClick={() => { S.deleteTemplate(toDelete.id); setToDelete(null); }}>Delete</Button>
+            <Button data-autofocus marginBottom0 onClick={() => setToDelete(null)}>Cancel</Button>
           </>}>
           <p>Items already saved from this template are not changed. Anyone who had it as their default will see a message the next time they click Add item.</p>
         </Dialog>
       )}
-    </div>
+    </Paneset>
   );
 }

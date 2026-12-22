@@ -1,5 +1,6 @@
 import { WALKTHROUGH } from "../demo/walkthrough";
 import * as S from "../state/store";
+import { Button } from "../stripes";
 
 /** Shown in presenter mode: the current walkthrough step, with previous and next. */
 export function PresenterBar() {
@@ -13,10 +14,10 @@ export function PresenterBar() {
       <span><b>Step {i + 1} of {WALKTHROUGH.length}:</b> {s.title} <span className="hint">({s.minutes})</span></span>
       <span className="presshow">{s.show[0]}</span>
       <span className="sp" />
-      <button type="button" className="btn sm" disabled={i === 0} onClick={() => goTo(i - 1)}>Previous</button>
-      <button type="button" className="btn sm" onClick={() => goTo(i)}>Restart step</button>
-      <button type="button" className="btn sm" disabled={i === WALKTHROUGH.length - 1} onClick={() => goTo(i + 1)}>Next</button>
-      <button type="button" className="btn sm" onClick={() => S.go({ name: "demo", page: "walkthrough" })}>All steps</button>
+      <Button marginBottom0 disabled={i === 0} onClick={() => goTo(i - 1)}>Previous</Button>
+      <Button marginBottom0 onClick={() => goTo(i)}>Restart step</Button>
+      <Button marginBottom0 disabled={i === WALKTHROUGH.length - 1} onClick={() => goTo(i + 1)}>Next</Button>
+      <Button marginBottom0 onClick={() => S.go({ name: "demo", page: "walkthrough" })}>All steps</Button>
     </aside>
   );
 }
