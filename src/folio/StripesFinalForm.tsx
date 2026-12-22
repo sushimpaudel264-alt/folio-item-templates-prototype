@@ -22,7 +22,10 @@ import { Button } from "../stripes";
  * higher-order function, so the form's value type stays checked.
  */
 function updateValue<V extends object>(): Mutator<V> {
-  return ([name, value], state, utils) => { utils.changeValue(state, String(name), () => value); };
+  return ([name, value], state, utils) => {
+    const next: unknown = value;
+    utils.changeValue(state, String(name), () => next);
+  };
 }
 
 export function StripesFinalForm<V extends object>({ initialValues, onSubmit, validate, navigationCheck = true, children }: {

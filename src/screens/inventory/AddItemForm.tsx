@@ -48,7 +48,7 @@ export function AddItemForm() {
   };
 
   return (
-    <StripesFinalForm<ItemFormValues> initialValues={initial} validate={(v) => validateItemForm(v) as Record<string, unknown>} onSubmit={onSubmit}>
+    <StripesFinalForm<ItemFormValues> initialValues={initial} validate={validateItemForm} onSubmit={onSubmit}>
       {(p) => <FormBody form={p.form} handleSubmit={p.handleSubmit} keepEditing={keepEditing} tpl={tpl} />}
     </StripesFinalForm>
   );
@@ -89,7 +89,7 @@ function FormBody({ form, handleSubmit, keepEditing, tpl }: {
       // Kept values differ from the new initial values, so they count as the cataloger's own edits.
       for (const k of TEMPLATE_KEYS) {
         const name = FIELD_NAMES[k];
-        if (JSON.stringify(getIn(shown, name)) !== JSON.stringify(getIn(initial, name))) form.change(name as keyof ItemFormValues, getIn(shown, name));
+        if (JSON.stringify(getIn(shown, name)) !== JSON.stringify(getIn(initial, name))) form.change(name as keyof ItemFormValues, getIn(shown, name) as never);
       }
       for (const [name, v] of typed) form.change(name as keyof ItemFormValues, v as never);
     });
