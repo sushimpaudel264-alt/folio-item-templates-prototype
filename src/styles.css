@@ -36,6 +36,13 @@ code { font: 0.9rem/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhe
 .presbar .presshow { color: var(--color-text-p2); }
 .presbar .sp { flex: 1; }
 
+/* Stripes renders modals, menus and callouts into #OverlayContainer. stripes-core normally places it
+   above the app; without it, a full-screen pane such as Add item would cover an open dialog. */
+#OverlayContainer { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
+#OverlayContainer > * { pointer-events: auto; }
+#OverlayContainer [data-test-callout] { pointer-events: none; }
+#OverlayContainer [data-test-callout-element] { pointer-events: auto; }
+
 /* The workspace holds a Stripes Paneset, which fills it. */
 .workspace { position: relative; flex: 1; min-height: 0; display: flex; }
 .workspace:focus { outline: none; }

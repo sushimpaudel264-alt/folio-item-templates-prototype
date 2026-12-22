@@ -54,6 +54,8 @@ test.describe("axe", () => {
       test(`R17: e2e axe finds no serious or critical violations: ${name}`, async ({ page }) => {
         await fresh(page);
         await setup(page);
+        // Stripes callouts and accordions animate in; scan the settled page, not a half-faded one.
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
         const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
         const bad = result.violations
           .filter((v) => v.impact === "serious" || v.impact === "critical")

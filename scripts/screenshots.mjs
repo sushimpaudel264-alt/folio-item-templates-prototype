@@ -1,4 +1,4 @@
-// Captures every screen at 1280 and 700 px, light and dark, into docs/screenshots/.
+// Captures every screen at 1280 and 700 px into docs/screenshots/. Stripes has one light theme, so there is no dark set.
 // Usage: start the app (npm run dev or npm run preview), then: node scripts/screenshots.mjs [url]
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,7 @@ const url = process.argv[2] ?? "http://localhost:5173/";
 const out = new URL("../docs/screenshots/", import.meta.url);
 mkdirSync(out, { recursive: true });
 
-const as = (p, who) => p.getByLabel("Signed in as").selectOption(who);
+const as = (p, who) => p.locator("#persona").selectOption(who);
 const nav = (p, name) => p.getByRole("navigation", { name: "Main" }).getByRole("button", { name }).click();
 const demo = async (p, page) => { await nav(p, "Demo"); await p.getByRole("navigation", { name: "Demo" }).getByRole("button", { name: page }).click(); };
 
@@ -26,7 +26,14 @@ async function createMonograph(p) {
   await p.getByRole("button", { name: "Actions for Gorgas monograph" }).click();
   await p.getByRole("menuitem", { name: "Set as my default" }).click();
 }
-const openAdd = async (p) => { await nav(p, "Inventory"); await p.getByRole("button", { name: "Add item" }).click(); };
+// Stripes panes finish laying out a moment after they mount; the form is ready once Barcode has focus.
+const openAdd = async (p) => {
+  await nav(p, "Inventory"); await p.getByRole("button", { name: "Add item" }).click();
+  await p.waitForFunction(() => document.activeElement?.id === "a-barcode");
+};
+// Stripes fades dialogs and callouts in, and panes register their sections after mounting; a short
+// pause lets each screen finish drawing before it is captured.
+const settled = (p) => p.waitForTimeout(1000);
 
 const SCREENS = [
   ["01-instance", async () => {}],
@@ -45,6 +52,7 @@ const SCREENS = [
   ["08-switch-dialog", async (p) => {
     await createMonograph(p); await openAdd(p); await p.locator("#a-copyNumber").fill("2");
     await p.locator("#a-template").selectOption({ label: "Gorgas DVD" });
+    await p.getByRole("dialog").waitFor();
   }],
   ["09-validation-errors", async (p) => {
     await createMonograph(p); await openAdd(p); await p.locator("#a-barcode").fill("31234005678900");
@@ -57,7 +65,7 @@ const SCREENS = [
     await p.getByRole("button", { name: "31234005679015" }).click();
   }],
   ["11-disabled-value", async (p) => {
-    await demo(p, "Demo controls"); await p.getByLabel("Reading room").check();
+    await demo(p, "Demo controls"); await p.getByRole("checkbox", { name: "Reading room" }).check();
     await openAdd(p); await p.locator("#a-template").selectOption({ label: "Reference book" });
   }],
   ["12-demo-walkthrough", (p) => demo(p, "Walkthrough")],
@@ -70,7 +78,7 @@ const SCREENS = [
 
 const browser = await chromium.launch();
 const errors = [];
-for (const scheme of ["light", "dark"]) {
+for (const scheme of ["light"]) {
   for (const width of [1280, 700]) {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme, reducedMotion: "reduce" });
     for (const [name, setup] of SCREENS) {
@@ -81,12 +89,13 @@ for (const scheme of ["light", "dark"]) {
       await p.evaluate(() => localStorage.clear());
       await p.reload();
       await setup(p);
-      await p.screenshot({ path: fileURLToPath(new URL(`${name}-${width}-${scheme}.png`, out)), fullPage: !name.includes("dialog") });
+      await settled(p);
+      await p.screenshot({ path: fileURLToPath(new URL(`${name}-${width}-${scheme}.png`, out)) });
       await p.close();
     }
     await ctx.close();
   }
 }
 await browser.close();
-console.log(`Saved ${SCREENS.length * 4} screenshots to docs/screenshots/.`, errors.length ? `Errors:\n${errors.join("\n")}` : "No console errors.");
+console.log(`Saved ${SCREENS.length * 2} screenshots to docs/screenshots/.`, errors.length ? `Errors:\n${errors.join("\n")}` : "No console errors.");
 process.exit(errors.length ? 1 : 0);
