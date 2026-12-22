@@ -52,7 +52,7 @@ export const REQUIREMENTS: readonly Requirement[] = [
   {
     id: "R5", text: "Each cataloger can have one default item template, applied when Add item opens (not needed under option 3).",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Actions › Set as my default, then Add item (step 3)",
-    tests: ["R5: Add item applies the user's own default template", "R5: option 3 opens Add item with no default"],
+    tests: ["R5: Add item applies the user's own default template", "R5: option 3 opens Add item with no default", "R5: each default is a user-scoped entry with the proposed scope and key, and reads back unchanged"],
     e2e: ["R5: e2e option 3 hides defaults and opens Add item on None"],
   },
   {
@@ -101,7 +101,7 @@ export const REQUIREMENTS: readonly Requirement[] = [
   {
     id: "R13", text: "One cataloger's templates or default never affect anyone else's form.",
     priority: "Must", phase: 1, status: "Demonstrated", where: "Switch persona between Sam and Alex (step 5)",
-    tests: ["R13: setting one persona's default leaves the others alone"],
+    tests: ["R13: setting one persona's default leaves the others alone", "R13: changing one user's entry leaves every other user's entry as it was", "R13: entries in another scope, with another key or for an unknown user are ignored"],
     e2e: ["R13: e2e step 5, Alex's default is unaffected by Sam's"],
   },
   {

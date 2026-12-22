@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { ActionsMenu, Block, Dialog, PageHeading, StaticTable, type MenuItem } from "../../components/ui";
 import { FIELD_GROUPS, FIELD_LABELS, PERMISSIONS } from "../../domain/data";
 import { isEmptyValue } from "../../domain/logic";
+import { DEFAULT_TEMPLATE_KEY, DEFAULT_TEMPLATE_SCOPE } from "../../domain/settingsEntries";
 import type { ItemTemplate, TemplateFields, TemplateKey } from "../../domain/types";
 import * as S from "../../state/store";
 import { Button, Col, KeyValue, MultiColumnList, NavList, NavListItem, NavListSection, Pane, Paneset, Row } from "../../stripes";
@@ -92,6 +93,7 @@ export function TemplateList({ selected }: { selected?: string | undefined }) {
         />
         <Block title="Who can do what (proposed permissions)">
           <p className="fieldhint">Permission names are proposed. They have not been checked against any FOLIO release.</p>
+          <p className="fieldhint">Each cataloger's default is kept as their own settings entry (scope <code>{DEFAULT_TEMPLATE_SCOPE}</code>, key <code>{DEFAULT_TEMPLATE_KEY}</code>, one per user), shaped like a mod-settings entry. Per-user entries would be a new pattern: ui-inventory keeps none today.</p>
           <StaticTable label="Proposed permissions" rows={PERMISSIONS}
             columns={[{ key: "who", title: "Who" }, { key: "can", title: "Can" }, { key: "name", title: "Proposed permission" }]}
             cell={(p, key) => (key === "who" ? p.who : key === "can" ? p.can : <code>{p.name}</code>)} />
