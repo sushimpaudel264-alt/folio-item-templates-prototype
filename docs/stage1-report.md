@@ -40,8 +40,8 @@ A protected Vercel preview is up. Production was not redeployed.
 | `7e8ed10` | Docs: aria-modal fixed and checked, dark mode dropped, Stage 1 mismatches, third-party notices |
 | `283cd23` | Settings list: readable selected row; columns fit beside the detail pane |
 | `d5256ab` | Refresh screenshots for the Stage 1 form and settings |
-| *(with this report)* | Per-user defaults stored as mod-settings-style user entries; tests |
-| *(this report)* | `docs/stage1-report.md` |
+| `10c2665` | Per-user defaults stored as mod-settings-style user entries; tests; this report |
+| *(next commit)* | Report: final hashes and preview URL |
 
 Branches:
 - `pre-stripes` at `8705336`: the version before Stripes.
@@ -197,7 +197,7 @@ The new end-to-end tests cover:
 
 ## Preview
 
-- URL: https://folio-item-templates-prototype-ovdw4mltj-sushimpaudel264-alt.vercel.app
-- Target: preview, status Ready. It serves this branch's build: checked with `vercel curl`, which finds the new `additem_barcode` field.
+- URL: https://folio-item-templates-prototype-mtzjcgkg4-sushimpaudel264-alt.vercel.app
+- Target: preview, status Ready. It serves this branch's build: checked with `vercel curl`, which finds the new `default-item-template` key in the bundle.
 - It is protected by Vercel's login. A public link needs deployment protection turned off, or a share link created in Vercel.
 - Production (https://folio-item-templates-prototype.vercel.app) was **not** redeployed and still serves the earlier build: its page does not contain `additem_barcode`.
