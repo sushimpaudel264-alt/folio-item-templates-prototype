@@ -35,7 +35,7 @@ These steps are what the end-to-end tests do. Nobody has run them by hand.
 - "From template" is plain text linked to its field with `aria-describedby`, not only a colour.
 - Required fields have an asterisk and the hidden text "(required)".
 - Errors appear inline, linked with `aria-describedby`, and in a role=alert summary. Saves are announced by the Stripes callout.
-- Dialogs are Stripes modals: `role="dialog"`, `aria-modal`, a label, a focus trap and Escape. Focus return is handled by the prototype (to the opener, or to the main content if the opener is gone).
+- Dialogs are Stripes modals: `role="dialog"`, a label, a focus trap (with `inert` on the page behind) and Escape. Focus return is handled by the prototype (to the opener, or to the main content if the opener is gone). **Gap:** Stripes' Modal does not set `aria-modal`, and this prototype does not add it yet, although the project brief asks for it. axe does not flag the missing attribute.
 - Each screen has one h1; sections are h2 headings.
 - Headings take focus after in-app navigation, but not on first load, so the skip link stays the first Tab stop.
 
