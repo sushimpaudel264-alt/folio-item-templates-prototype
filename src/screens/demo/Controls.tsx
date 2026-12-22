@@ -1,23 +1,19 @@
-import { Card } from "../../components/ui";
+import { Block } from "../../components/ui";
 import { LOAN_TYPES, LOCATIONS, MATERIAL_TYPES, PERSONAS } from "../../domain/data";
 import type { DisabledValues } from "../../domain/types";
 import * as S from "../../state/store";
+import { Button, Checkbox, RadioButton } from "../../stripes";
 
 function DisableList({ title, list, values }: { title: string; list: keyof DisabledValues; values: readonly string[] }) {
   const { data } = S.useAppState();
   return (
-    <fieldset className="fld plainset">
-      <legend className="l">{title}</legend>
+    <fieldset className="plainset">
+      <legend className="legend">{title}</legend>
       <div className="checks">
-        {values.map((v) => {
-          const id = `dis-${list}-${v.replace(/\W+/g, "-")}`;
-          return (
-            <div className="fld check" key={v}>
-              <input id={id} type="checkbox" checked={data.disabled[list].includes(v)} onChange={() => S.toggleDisabled(list, v)} />
-              <label htmlFor={id}>{v}</label>
-            </div>
-          );
-        })}
+        {values.map((v) => (
+          <Checkbox key={v} id={`dis-${list}-${v.replace(/\W+/g, "-")}`} label={v} checked={data.disabled[list].includes(v)}
+            onChange={() => S.toggleDisabled(list, v)} />
+        ))}
       </div>
     </fieldset>
   );
@@ -27,50 +23,40 @@ export function Controls() {
   const st = S.useAppState();
   return (
     <>
-      <Card title="Signed in as">
-        <fieldset className="plainset radios"><legend className="sr-only">Persona</legend>
+      <Block title="Signed in as">
+        <fieldset className="plainset"><legend className="sr-only">Persona</legend>
           {PERSONAS.map((p) => (
-            <div className="fld check" key={p.id}>
-              <input id={`ctl-${p.id}`} type="radio" name="persona" checked={st.persona === p.id} onChange={() => S.switchPersona(p.id)} />
-              <label htmlFor={`ctl-${p.id}`}>{p.name} ({p.roleLabel})</label>
-            </div>
+            <RadioButton key={p.id} id={`ctl-${p.id}`} name="persona" label={`${p.name} (${p.roleLabel})`} checked={st.persona === p.id}
+              onChange={() => S.switchPersona(p.id)} />
           ))}
         </fieldset>
-        <p className="hint">The same switch is in the top bar. Each persona has their own default template.</p>
-      </Card>
+        <p className="fieldhint">The same switch is in the top bar. Each persona has their own default template.</p>
+      </Block>
 
-      <Card title="How templates reach catalogers">
-        <fieldset className="plainset radios"><legend className="sr-only">Assignment option</legend>
-          <div className="fld check">
-            <input id="mode-1" type="radio" name="mode" checked={st.data.mode === "option1"} onChange={() => S.setMode("option1")} />
-            <label htmlFor="mode-1">Option 1: shared list, personal default (recommended)</label>
-          </div>
-          <div className="fld check">
-            <input id="mode-3" type="radio" name="mode" checked={st.data.mode === "option3"} onChange={() => S.setMode("option3")} />
-            <label htmlFor="mode-3">Option 3: a named template per cataloger, no default</label>
-          </div>
+      <Block title="How templates reach catalogers">
+        <fieldset className="plainset"><legend className="sr-only">Assignment option</legend>
+          <RadioButton id="mode-1" name="mode" label="Option 1: shared list, personal default (recommended)" checked={st.data.mode === "option1"}
+            onChange={() => S.setMode("option1")} />
+          <RadioButton id="mode-3" name="mode" label="Option 3: a named template per cataloger, no default" checked={st.data.mode === "option3"}
+            onChange={() => S.setMode("option3")} />
         </fieldset>
-        <p className="hint">Option 3 hides the My default column and the Set as my default action, and Add item opens with None selected. Option 2 is not built (R18).</p>
-      </Card>
+        <p className="fieldhint">Option 3 hides the My default column and the Set as my default action, and Add item opens with None selected. Option 2 is not built (R18).</p>
+      </Block>
 
-      <Card title="Disabled reference values (R15)">
-        <p className="hint">A disabled value is no longer offered in menus. A template that uses it opens the form with that field blank and a message naming the value.</p>
+      <Block title="Disabled reference values (R15)">
+        <p className="fieldhint">A disabled value is no longer offered in menus. A template that uses it opens the form with that field blank and a message naming the value.</p>
         <DisableList title="Loan types" list="loanTypes" values={LOAN_TYPES} />
         <DisableList title="Locations" list="locations" values={LOCATIONS} />
         <DisableList title="Material types" list="materialTypes" values={MATERIAL_TYPES} />
-      </Card>
+      </Block>
 
-      <Card title="Presentation">
-        <div className="fld check">
-          <input id="ctl-presenter" type="checkbox" checked={st.presenter} onChange={(e) => S.setPresenter(e.target.checked)} />
-          <label htmlFor="ctl-presenter">Presenter mode: walkthrough bar and presenter notes, including the R10 note on Add item</label>
-        </div>
-        <div className="fld check">
-          <input id="ctl-menu" type="checkbox" checked={!st.demoMenu} onChange={(e) => S.setDemoMenu(!e.target.checked)} />
-          <label htmlFor="ctl-menu">Hide the Demo menu (the banner keeps a link to show it again)</label>
-        </div>
-        <button type="button" className="btn" onClick={S.resetDemo}>Reset demo</button>
-      </Card>
+      <Block title="Presentation">
+        <Checkbox id="ctl-presenter" label="Presenter mode: walkthrough bar and presenter notes, including the R10 note on Add item" checked={st.presenter}
+          onChange={(e) => S.setPresenter(e.target.checked)} />
+        <Checkbox id="ctl-menu" label="Hide the Demo menu (the banner keeps a link to show it again)" checked={!st.demoMenu}
+          onChange={(e) => S.setDemoMenu(!e.target.checked)} />
+        <Button onClick={S.resetDemo}>Reset demo</Button>
+      </Block>
     </>
   );
 }

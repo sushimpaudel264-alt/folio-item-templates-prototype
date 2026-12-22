@@ -1,190 +1,126 @@
-/* One neutral palette with a single blue accent. Light and dark both meet WCAG 2.1 AA. */
-:root{
-  --bg:#f2f3f5;--card:#fff;--ink:#1f2933;--mut:#4f5b67;--line:#cdd3da;--line2:#8a96a3;
-  --pri:#1960a8;--priink:#fff;--sel:#e5eef8;--selink:#0f4377;
-  --warn:#fdf3d4;--warnink:#57410a;--err:#a8231b;--ok:#e4f2e7;--okink:#1d4f2b;--soft:#eceff3;--softink:#2c3743;
-  --nav:#262f3a;--navink:#e8edf2;--navon:#45535f;--focus:#1960a8;--black:#1f2933;
+/*
+ * Stripes components bring their own styles (global.css and variables.css, loaded in main.tsx).
+ * This file only covers what Stripes has no component for: the top bar and demo banner, which
+ * stripes-core draws in FOLIO, the "From template" tag, and the demo screens. It uses Stripes'
+ * variables so colours and spacing match.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-@media (prefers-color-scheme:dark){:root{
-  --bg:#15191e;--card:#1e242b;--ink:#e6eaee;--mut:#a9b3be;--line:#3a444f;--line2:#6d7a87;
-  --pri:#7db3ec;--priink:#0d1620;--sel:#1f3449;--selink:#cfe3f8;
-  --warn:#3a2f12;--warnink:#f2dd9c;--err:#ff9d93;--ok:#1a3221;--okink:#b5e3c0;--soft:#262d35;--softink:#d6dde4;
-  --nav:#0f1317;--navink:#dde3e9;--navon:#36414c;--focus:#9cc8ff;--black:#0b0e11;
-}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.skip{position:absolute;left:8px;top:-40px;background:var(--card);color:var(--ink);padding:6px 10px;border:1px solid var(--line2);z-index:30}
-.skip:focus{top:8px}
-code{font:12.5px/1.4 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
-h1{font-size:20px;line-height:1.3;margin:0 0 2px;font-weight:600}
-h1:focus,main:focus{outline:none}
-.h2{font-size:15px;margin:0;font-weight:600}
-.h3{font-size:14px;margin:0;font-weight:600}
-.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
-.lead{margin:0 0 12px}
-.hint{color:var(--mut);font-size:13px}
-p.hint{margin:0 0 8px}
-.wrap{overflow-wrap:anywhere}
+html, body, #root { height: 100%; }
+.app { display: flex; flex-direction: column; height: 100%; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.wrap { overflow-wrap: anywhere; white-space: normal; }
+code { font: 0.9rem/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 
-/* Top bar and banner */
-.top{background:var(--nav);color:var(--navink);display:flex;gap:6px;align-items:center;padding:0 12px;min-height:44px;flex-wrap:wrap}
-.top :focus-visible{outline-color:#fff}
-.brand{font-weight:600;margin-right:12px}
-.brand .muted{font-weight:400;opacity:.8}
-.top nav{display:flex}
-.top nav button{background:transparent;border:0;border-bottom:3px solid transparent;color:var(--navink);padding:11px 12px 9px;cursor:pointer}
-.top nav button.on{border-bottom-color:var(--pri);background:var(--navon)}
-.top .sp{flex:1}
-.who{font-size:13px}
-.persona{width:auto;background:#fff;color:#1f2933;border:1px solid #8a96a3;border-radius:4px;padding:3px 6px;margin:6px 0}
-.demo{background:var(--warn);color:var(--warnink);padding:5px 14px;font-size:13px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--line)}
-.linkbtn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}
-.presbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:6px 14px;background:var(--card);border-bottom:1px solid var(--line);font-size:13px}
-.presbar .presshow{color:var(--mut)}
-.presbar .sp{flex:1}
+.skip { position: absolute; left: 8px; top: -48px; z-index: 30; background: var(--bg); color: var(--color-text); padding: 6px 10px; border: 1px solid var(--color-border-form); }
+.skip:focus { top: 8px; }
 
-/* Layout */
-main{max-width:1120px;margin:0 auto;padding:16px 14px 48px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:14px 16px;margin-bottom:12px}
-.stack{min-width:0}
-.row{display:flex;gap:10px 14px;flex-wrap:wrap}
-.row>*{flex:1 1 200px;min-width:0}
-.bar{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
-.bar .sp{flex:1}
-.split{display:grid;grid-template-columns:220px minmax(0,1fr);gap:12px}
-@media (max-width:760px){.split{grid-template-columns:1fr}}
-.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+/* Top bar, in the place of FOLIO's main navigation (drawn by stripes-core, which is not used here). */
+.mainnav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-height: 44px; padding: 0 12px; background: #1d1d1d; color: #fff; }
+.mainnav :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.brand { font-weight: var(--text-weight-bold); margin-right: 16px; }
+.mainnav nav { display: flex; }
+.navbtn { background: transparent; border: 0; border-bottom: 3px solid transparent; color: #fff; padding: 12px 14px 9px; cursor: pointer; font: inherit; }
+.navbtn:hover { background: #333; }
+.navbtn.on { background: #333; border-bottom-color: #6aa4dd; }
+.mainnav .sp { flex: 1; }
+.whobox { display: flex; align-items: center; gap: 8px; font-size: var(--font-size-small); }
+.whobox select { background: #fff; color: #000; border: 1px solid #888; border-radius: var(--radius); padding: 3px 6px; margin: 6px 0; font: inherit; }
 
-/* Buttons */
-.btn{border:1px solid var(--line2);background:var(--card);color:var(--ink);padding:5px 14px;border-radius:4px;cursor:pointer;white-space:nowrap;min-height:32px}
-.btn:hover{background:var(--soft)}
-.btn.fill{background:var(--pri);border-color:var(--pri);color:var(--priink)}
-.btn.fill:hover{filter:brightness(1.08)}
-.btn.sm{padding:2px 10px;font-size:13px;min-height:28px}
-.btn.danger{color:var(--err);border-color:var(--err)}
-.btn.fill.danger{background:var(--err);border-color:var(--err);color:var(--card)}
-.btn:disabled{opacity:.5;cursor:not-allowed}
+.demobanner { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 5px 14px; font-size: var(--font-size-small); background: #fdf2e2; color: #5a2600; border-bottom: 1px solid #e2c49b; }
+.linkbtn { background: none; border: 0; padding: 0; color: var(--color-link); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
+.demobanner .linkbtn { color: inherit; }
+.presbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 6px 14px; background: var(--bg); border-bottom: 1px solid var(--color-border-p2); font-size: var(--font-size-small); }
+.presbar .presshow { color: var(--color-text-p2); }
+.presbar .sp { flex: 1; }
 
-/* Forms */
-label.l,legend.l,div.l{display:block;font-weight:600;font-size:13px;margin-bottom:3px;padding:0}
-.req{color:var(--err);margin-left:.25em}
-input[type=text],select,textarea{width:100%;padding:5px 8px;min-height:32px;border:1px solid var(--line2);border-radius:4px;background:var(--card)}
-input.ft,select.ft{border-left:4px solid var(--pri)}
-[aria-invalid=true]{border-color:var(--err)}
-.fld{margin:0 0 10px}
-.fld.check{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.fld.check input{width:16px;height:16px;margin:0}
-fieldset{margin:0;padding:0;border:0;min-width:0}
-fieldset.rows{flex-basis:100%;margin:0 0 10px}
-fieldset.rows.filled{border-left:4px solid var(--pri);padding-left:10px}
-.rowline{display:flex;gap:8px;align-items:center;margin-bottom:6px;flex-wrap:wrap}
-.rowline>select,.rowline>input[type=text]{flex:1 1 160px;width:auto}
-.inline{display:inline-flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap}
-.chip{background:var(--soft);color:var(--softink);border:1px solid var(--line);border-radius:3px;padding:1px 8px;font-size:13px}
-.withbtn{display:flex;gap:6px}
-.withbtn input{flex:1;min-width:0}
-.ro{margin:0;padding:6px 0}
-.err{color:var(--err);font-size:13px;margin-top:3px}
-.tag{display:inline-block;font-weight:500;font-size:12px;line-height:1.5;background:var(--sel);color:var(--selink);border-radius:3px;padding:0 6px;margin-left:6px;white-space:nowrap}
-.sec{font-size:15px;font-weight:600;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
-section:first-of-type>.sec{margin-top:4px}
-.note{background:var(--warn);color:var(--warnink);border-left:4px solid #b8860b;padding:7px 12px;margin:0 0 10px;font-size:13.5px}
-.black{background:var(--black);color:#fff;padding:8px 12px;border-radius:4px;margin-bottom:12px;font-size:13px}
-.errsum{background:var(--card);border:1px solid var(--err);border-left-width:4px;padding:10px 14px;margin-bottom:12px}
-.errsum ul{margin:6px 0 0;padding-left:20px}
-.errsum a{color:var(--err)}
-.subheader{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
-.subheader>*{flex:1 1 280px}
-.tplmenu{max-width:380px}
-.tplrow{display:flex;align-items:center;gap:6px;margin-bottom:3px}
-.tplrow .l{margin:0}
-.info{width:20px;height:20px;border-radius:50%;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-weight:600;font-size:12px;line-height:1;cursor:pointer;padding:0}
-.infobox{background:var(--soft);color:var(--softink);padding:8px 10px;font-size:13px;margin:8px 0 0;border-radius:4px}
-.presenter{background:var(--sel);color:var(--selink);border-left:4px solid var(--pri);padding:7px 12px;margin:0 0 8px;font-size:13.5px}
+/* Stripes renders modals, menus and callouts into #OverlayContainer. stripes-core normally places it
+   above the app; without it, a full-screen pane such as Add item would cover an open dialog. */
+#OverlayContainer { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
+#OverlayContainer > * { pointer-events: auto; }
+#OverlayContainer [data-test-callout] { pointer-events: none; }
+#OverlayContainer [data-test-callout-element] { pointer-events: auto; }
 
-/* Messages */
-.toastslot:empty{display:none}
-.toast{padding:8px 12px;margin-bottom:12px;border:1px solid var(--line);border-left-width:4px}
-.toast.ok{background:var(--ok);color:var(--okink);border-left-color:#2f7a45}
-.toast.info{background:var(--soft);color:var(--softink);border-left-color:var(--line2)}
+/* The workspace holds a Stripes Paneset, which fills it. */
+.workspace { position: relative; flex: 1; min-height: 0; display: flex; }
+.workspace:focus { outline: none; }
+.workspace > *, .fullform { flex: 1; min-width: 0; display: flex; height: 100%; }
+h1:focus { outline: none; }
+.formbody { max-width: 72rem; margin: 0 auto; }
+.lead { margin: 0 0 1rem; color: var(--color-text-p2); }
+.fieldhint { color: var(--color-text-p2); font-size: var(--font-size-small); margin: 0.2rem 0 0.5rem; }
 
-/* Tables and lists */
-.tablewrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse}
-th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-thead th{font-size:12.5px;color:var(--mut);font-weight:600;border-bottom-color:var(--line2);vertical-align:bottom}
-tbody th{font-weight:600}
-td.right{text-align:right}
-table.dense td,table.dense th{padding:6px 8px;font-size:13px}
-.badge{display:inline-block;background:var(--sel);color:var(--selink);border-radius:3px;padding:0 6px;font-size:12px}
-.dl{display:grid;grid-template-columns:minmax(140px,220px) 1fr;gap:6px 14px;margin:0}
-.dl dt{font-weight:600;color:var(--mut)}
-.dl dd{margin:0}
-@media (max-width:560px){.dl{grid-template-columns:1fr}.dl dd{margin-bottom:6px}}
-ul.plain{margin:0;padding-left:18px}
-ul.plain li{margin-bottom:4px}
-ul.small{font-size:12.5px;margin-top:4px}
-.marc{background:var(--soft);color:var(--softink);padding:10px;overflow-x:auto;font-size:12.5px;border-radius:4px}
-summary{cursor:pointer;color:var(--pri)}
-.card details{margin-top:8px}
-td details{margin-top:0}
-.hold{border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+/* Settings and demo navigation panes */
+.navsection { margin-bottom: 1rem; }
+.navoff { display: block; padding: 0.4rem 1rem; color: var(--color-text-p2); }
+.phase { display: block; font-size: var(--font-size-small); }
+.navnote { padding: 0 1rem; }
 
-/* Settings and demo navigation */
-.nav{padding:8px}
-.nav ul{list-style:none;margin:0 0 6px;padding:0}
-.navh{margin:8px 8px 4px;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;font-weight:600}
-.nav button,.navoff{display:block;width:100%;text-align:left;padding:6px 8px;border-radius:3px;font-size:13.5px;background:none;border:0}
-.nav button{cursor:pointer;color:var(--ink)}
-.nav button:hover{background:var(--soft)}
-.nav button.navon{background:var(--sel);color:var(--selink);font-weight:600}
-.navoff{color:var(--mut)}
-.phase{display:block;font-size:12px;color:var(--mut);padding:0 8px 4px}
-.nav .hint{padding:0 8px;margin:6px 0 0}
+/* Fields. Template-filled fields get a blue left edge as well as the tag (R7). */
+.fld { margin-bottom: 0.75rem; }
+.fld.filled input[type=text], .fld.filled select { border-left: 4px solid var(--primary); }
+.tag { display: inline-block; margin-left: 0.5em; padding: 0 6px; border-radius: 999px; background: #e3eef9; color: #0f4377; font-size: var(--font-size-small); font-weight: var(--text-weight-medium); line-height: 1.5; vertical-align: 1px; }
+.tagline { margin-bottom: 0.25rem; }
+fieldset.rows, fieldset.plainset { border: 0; padding: 0; margin: 0 0 0.75rem; min-width: 0; }
+.legend { font-size: var(--font-size-form-label); font-weight: var(--text-weight-bold); padding: 0; margin-bottom: var(--control-label-margin-bottom); }
+.rowline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.rowline > div { flex: 1 1 10rem; min-width: 0; }
+.rowline > div[data-test-checkbox] { flex: 0 0 auto; }
+.chip { padding: 2px 8px; border: 1px solid var(--color-border-p2); border-radius: var(--radius); background: var(--color-fill); }
+.withbtn { display: flex; gap: 8px; align-items: flex-start; }
+.withbtn .grow { flex: 1; min-width: 0; }
+.withbtn .btncell { padding-top: 1.6rem; }
+.checks { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
 
-/* Menu and dialog */
-.menuwrap{position:relative;display:inline-block}
-.menu{position:absolute;right:0;top:calc(100% + 2px);background:var(--card);border:1px solid var(--line2);border-radius:4px;min-width:190px;z-index:5;padding:4px 0;box-shadow:0 2px 8px rgba(0,0,0,.2);text-align:left}
-.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:6px 12px;cursor:pointer}
-.menu button:hover,.menu button:focus{background:var(--sel);color:var(--selink);outline:none}
-.menu button.danger{color:var(--err)}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
-.modal .box{background:var(--card);border:1px solid var(--line2);border-radius:4px;padding:16px 20px;max-width:500px;width:100%;max-height:90vh;overflow:auto}
-.modal h2{font-size:17px;margin:0 0 8px;font-weight:600}
-.choices{padding-left:20px}
-.choices li{margin-bottom:6px}
+/* Below 900 px a "From template" tag can wrap its label onto a second line. Labels in a row with a tag
+   all take two lines, bottom-aligned, so the fields beside each other stay level. */
+@media (max-width: 900px) {
+  .fieldrow:has(.tag) .fld label { min-height: 2.9em; display: flex; flex-wrap: wrap; align-items: flex-end; align-content: flex-end; }
+}
+
+/* Read-only tables, styled like Stripes' MultiColumnList */
+.mcltable { width: 100%; border-collapse: collapse; }
+.mcltable th { text-align: left; font-weight: var(--text-weight-bold); padding: 6px 10px; border-bottom: 4px solid var(--primary); }
+.mcltable td { padding: 6px 10px; vertical-align: top; border-right: 1px solid var(--color-border-p2); }
+.mcltable td:last-child { border-right: 0; }
+.mcltable tbody tr:nth-child(odd) { background: var(--color-fill-table-row-odd); }
+.mcltable tbody tr:nth-child(even) { background: var(--color-fill-table-row-even); }
+
+/* Add item subheader: Template menu, notices, presenter note */
+.subheader { background: var(--color-fill); border: 1px solid var(--color-border-p2); border-radius: var(--radius); padding: 0.75rem 1rem; margin-bottom: 1rem; }
+.tplmenu { max-width: 32rem; }
+.tplselect { display: flex; gap: 6px; align-items: flex-end; }
+.tplselect > div:first-child { flex: 1; }
+.infobtn { width: 28px; height: 28px; margin-bottom: 2px; border-radius: 50%; border: 1px solid var(--color-border-form); background: var(--bg); color: var(--primary); font-weight: var(--text-weight-bold); cursor: pointer; }
+.infobox { background: var(--bg); border: 1px solid var(--color-border-p2); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.5rem 0 0; }
+.note { margin: 0.5rem 0 0; padding: 0.4rem 0.75rem; border-left: 4px solid var(--warn); background: var(--warn-fill); }
+.presenter { margin: 0.75rem 0 0; padding: 0.4rem 0.75rem; border-left: 4px solid var(--primary); background: #e3eef9; }
+.errlist { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.errlist a { color: var(--error); }
+.neverbanner { margin-bottom: 1rem; }
+.choices { padding-left: 1.25rem; }
+
+/* Instance holdings */
+.holdings { border: 1px solid var(--color-border-p2); border-radius: var(--radius); padding: 0.5rem 0.75rem; }
+.holdingshead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.holdingstitle { margin: 0; font-size: var(--font-size-medium); }
+.marc { background: var(--color-fill); padding: 0.5rem; overflow-x: auto; font-size: var(--font-size-small); }
 
 /* Demo screens */
-.steps{list-style:none;margin:0;padding:0}
-.steps>li.current{border-left:4px solid var(--pri)}
-.steps ul{margin:4px 0 0;padding-left:18px}
-.counts{list-style:none;display:flex;gap:8px 20px;flex-wrap:wrap;padding:0;margin:0 0 8px}
-.status{display:inline-block;border-radius:3px;padding:0 6px;font-size:12.5px;white-space:nowrap;border:1px solid var(--line)}
-.st-demo{background:var(--sel);color:var(--selink);border-color:transparent}
-.st-rep{background:var(--soft);color:var(--softink)}
-.st-no{background:var(--warn);color:var(--warnink);border-color:transparent}
-.st-p2{background:var(--card);color:var(--mut)}
-.plainset{margin:0 0 10px}
-.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 12px}
-.checks .fld{margin-bottom:6px}
-.tagline{margin:0 0 4px}
-.whobox{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
-.fld>.hint{margin-top:3px}
-fieldset.rows .rowline>select{max-width:420px}
-td.nowrap{white-space:nowrap}
-td.nowrap details[open]{white-space:normal;min-width:220px}
-@media (max-width:760px){
-  .nav ul{display:flex;flex-wrap:wrap;gap:2px 4px}
-  .nav li{flex:0 0 auto}
-  .nav button,.navoff{width:auto}
-  .phase{display:inline;padding:0 8px 0 0}
-}
-/* A wrapping "From template" tag must not push one control below its neighbours. */
-@media (max-width:900px){
-  .row:has(.tag)>.fld>label.l{min-height:2.9em;display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-end}
-}
+.block { margin: 1.5rem 0; }
+.blockhead { display: flex; align-items: center; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--color-border-p2); padding-bottom: 0.25rem; margin-bottom: 0.5rem; }
+.steps { list-style: none; padding: 0; margin: 0; }
+.step.current .blockhead { border-bottom: 3px solid var(--primary); }
+ul.plain { padding-left: 1.25rem; margin: 0.25rem 0; }
+ul.plain li { margin-bottom: 0.25rem; }
+ul.small { font-size: var(--font-size-small); }
+.counts { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 0; margin: 0 0 0.5rem; }
+.status { display: inline-block; padding: 0 6px; border-radius: var(--radius); font-size: var(--font-size-small); font-weight: var(--text-weight-medium); }
+.st-demo { background: var(--success-fill); color: #064d06; }
+.st-rep { background: var(--warn-fill); color: #6b2c00; }
+.st-no { background: var(--error-fill); color: #6d0000; }
+.st-p2 { background: #e6e6e6; color: #333; }
+.badge { display: inline-block; padding: 0 6px; border-radius: 999px; background: var(--primary); color: #fff; font-size: var(--font-size-small); }
+details summary { cursor: pointer; color: var(--color-link); }

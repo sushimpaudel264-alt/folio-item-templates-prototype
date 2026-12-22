@@ -1,105 +1,108 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import type { Toast } from "../state/store";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Accordion, Button, Dropdown, DropdownMenu, H2, Headline, Modal, ModalFooter } from "../stripes";
+import { hasNavigated } from "../state/store";
 
-const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+/**
+ * The page's h1. After a screen change, focus moves to it so screen readers announce the new page (R17).
+ * Forms pass focusOnArrive={false}: they put the cursor in their first field instead.
+ */
+export function PageHeading({ children, focusKey, focusOnArrive = true }: { children: ReactNode; focusKey?: string; focusOnArrive?: boolean }) {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (focusOnArrive && hasNavigated()) ref.current?.focus(); }, [focusKey, focusOnArrive]);
+  return <Headline ref={ref} tag="h1" size="x-large" margin="small" tabIndex={-1}>{children}</Headline>;
+}
 
-/** Modal dialog: traps focus, closes on Escape, returns focus to where it was (R8, R17). */
-/** returnFocusId: where focus goes on close, when that is not the element that had focus on open. */
+/**
+ * Stripes Modal, which traps focus and closes on Escape (R8, R17).
+ * returnFocusId: where focus goes on close, when that is not the element that opened it;
+ * if that element is gone (the row was deleted), focus goes to the main region.
+ */
 export function Dialog({ title, children, onCancel, footer, returnFocusId }: {
   title: string; children: ReactNode; onCancel: () => void; footer: ReactNode; returnFocusId?: string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const titleId = useId(), bodyId = useId();
   useEffect(() => {
     const opener = (returnFocusId ? document.getElementById(returnFocusId) : null)
       ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
-    const first = box.current?.querySelector<HTMLElement>("[data-autofocus]") ?? box.current?.querySelector<HTMLElement>(FOCUSABLE);
-    first?.focus();
-    // If the opener is gone (the row was deleted), focus the main region rather than losing focus.
-    return () => { (opener?.isConnected ? opener : document.getElementById("main"))?.focus(); };
+    const t = window.setTimeout(() => document.querySelector<HTMLElement>("[role=dialog] [data-autofocus]")?.focus(), 0);
+    return () => {
+      window.clearTimeout(t);
+      window.setTimeout(() => (opener?.isConnected ? opener : document.getElementById("main"))?.focus(), 0);
+    };
   }, [returnFocusId]);
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") { e.preventDefault(); onCancel(); return; }
-    if (e.key !== "Tab" || !box.current) return;
-    const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
-    const first = items[0], last = items.at(-1);
-    if (!first || !last) return;
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  };
   return (
-    <div className="modal" onKeyDown={onKeyDown}>
-      <div className="box" ref={box} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={bodyId}>
-        <h2 id={titleId}>{title}</h2>
-        <div id={bodyId}>{children}</div>
-        <div className="foot">{footer}</div>
-      </div>
-    </div>
+    <Modal open label={title} dismissible onClose={onCancel} size="small" restoreFocus={false}
+      footer={<ModalFooter>{footer}</ModalFooter>}>
+      {children}
+    </Modal>
   );
 }
 
-export interface MenuItem { label: string; onSelect: () => void; danger?: boolean }
+export interface MenuItem { label: string; onSelect: () => void }
 
-/** Menu button with arrow-key navigation; Escape closes and returns focus to the button (R17). */
+/** The Actions menu, as Stripes renders it on FOLIO records: a Dropdown with menu items (R17). */
 export function ActionsMenu({ label, items }: { label: string; items: MenuItem[] }) {
   const [open, setOpen] = useState(false);
-  const btn = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    menu.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
-    const close = (e: MouseEvent) => {
-      if (!menu.current?.contains(e.target as Node) && !btn.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
-
-  const onKey = (e: React.KeyboardEvent) => {
-    const all = [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
-    const i = all.indexOf(document.activeElement as HTMLElement);
-    const move = (n: number) => { e.preventDefault(); all[(i + n + all.length) % all.length]?.focus(); };
-    if (e.key === "ArrowDown") move(1);
-    else if (e.key === "ArrowUp") move(-1);
-    else if (e.key === "Home") { e.preventDefault(); all[0]?.focus(); }
-    else if (e.key === "End") { e.preventDefault(); all.at(-1)?.focus(); }
-    else if (e.key === "Escape" || e.key === "Tab") { if (e.key === "Escape") e.preventDefault(); setOpen(false); btn.current?.focus(); }
-  };
-
+  // Stripes calls onToggle with no event when focus leaves the menu, from a timer that can still see the
+  // menu as open just after Escape closed it. That call may only ever close the menu, never reopen it.
+  const onToggle = (e?: unknown) => setOpen((o) => (e === undefined ? false : !o));
   return (
-    <div className="menuwrap">
-      <button ref={btn} type="button" className="btn sm" aria-haspopup="menu" aria-expanded={open} aria-controls={open ? menuId : undefined}
-        aria-label={label} onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => { if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); } }}>
-        Actions <span aria-hidden="true">▾</span>
-      </button>
-      {open && (
-        <div className="menu" role="menu" id={menuId} ref={menu} aria-label={label} onKeyDown={onKey}>
-          {items.map((it) => (
-            <button key={it.label} type="button" role="menuitem" tabIndex={-1} className={it.danger ? "danger" : ""}
-              onClick={() => { setOpen(false); btn.current?.focus(); it.onSelect(); }}>{it.label}</button>
-          ))}
-        </div>
+    <Dropdown
+      open={open}
+      onToggle={onToggle}
+      renderTrigger={({ triggerRef, onToggle, ariaProps, keyHandler }) => (
+        <Button buttonRef={triggerRef} onClick={(e) => onToggle(e)} onKeyDown={keyHandler} aria-label={label}
+          aria-expanded={ariaProps["aria-expanded"]} aria-haspopup="menu" marginBottom0>
+          Actions
+        </Button>
       )}
-    </div>
+      renderMenu={({ onToggle }) => (
+        <DropdownMenu role="menu" aria-label={label} onToggle={onToggle}>
+          {items.map((it) => (
+            <Button key={it.label} buttonStyle="dropdownItem" role="menuitem" marginBottom0
+              onClick={() => { onToggle(); it.onSelect(); }}>
+              {it.label}
+            </Button>
+          ))}
+        </DropdownMenu>
+      )}
+    />
   );
 }
 
-/** Always rendered, so screen readers announce new messages (R17). */
-export function ToastRegion({ toast }: { toast: Toast | null }) {
+/** A form or record section: a Stripes Accordion with an h2 heading. */
+export function Section({ id, title, children, hint }: { id: string; title: string; children: ReactNode; hint?: string }) {
   return (
-    <div role="status" aria-live="polite" className="toastslot">
-      {toast && <div className={`toast ${toast.kind}`}>{toast.text}</div>}
-    </div>
+    <Accordion id={id} label={title} headerProps={H2}>
+      {hint && <p className="hint">{hint}</p>}
+      {children}
+    </Accordion>
   );
 }
 
-export function Card({ children, title, actions }: { children: ReactNode; title?: string; actions?: ReactNode }) {
+/**
+ * A read-only table styled like Stripes' MultiColumnList. MultiColumnList puts a focusable scroll
+ * container between the grid and its rows when no cell is focusable, which axe reports as a critical
+ * ARIA error; small read-only tables use a plain table instead (see docs/accessibility.md).
+ */
+export function StaticTable<Row>({ label, columns, rows, cell }: {
+  label: string; columns: readonly { key: string; title: string }[]; rows: readonly Row[]; cell: (row: Row, key: string) => ReactNode;
+}) {
   return (
-    <section className="card" aria-label={title}>
-      {(title || actions) && <div className="bar">{title && <h2 className="h2">{title}</h2>}<span className="sp" />{actions}</div>}
+    <table className="mcltable" aria-label={label}>
+      <thead><tr>{columns.map((c) => <th key={c.key} scope="col">{c.title}</th>)}</tr></thead>
+      <tbody>{rows.map((r, i) => <tr key={i}>{columns.map((c) => <td key={c.key}>{cell(r, c.key)}</td>)}</tr>)}</tbody>
+    </table>
+  );
+}
+
+/** A labelled block of content inside a pane, for pages that are not forms. */
+export function Block({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+  return (
+    <section className="block" aria-label={title}>
+      <div className="blockhead">
+        <Headline tag="h2" size="medium" margin="none">{title}</Headline>
+        {actions}
+      </div>
       {children}
     </section>
   );

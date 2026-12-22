@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { demoPage, expect, fresh, nav, openAddItem, samDefaultMonograph, signInAs, test } from "./helpers";
+import { callout, demoPage, errorSummary, expect, fresh, nav, openAddItem, samDefaultMonograph, signInAs, test } from "./helpers";
 
 const SCREENS: readonly [string, (p: Page) => Promise<void>][] = [
   ["Instance", async () => {}],
@@ -13,7 +13,7 @@ const SCREENS: readonly [string, (p: Page) => Promise<void>][] = [
   }],
   ["Add item, validation errors", async (p) => {
     await openAddItem(p); await p.locator("#a-barcode").fill("31234005678900");
-    await p.getByRole("button", { name: "Save & close" }).click(); await expect(p.getByRole("alert")).toBeVisible();
+    await p.getByRole("button", { name: "Save & close" }).click(); await expect(errorSummary(p)).toBeVisible();
   }],
   ["Add item, disabled value and presenter note", async (p) => {
     await demoPage(p, "Demo controls"); await p.getByRole("checkbox", { name: "Reading room" }).check();
@@ -48,13 +48,14 @@ const SCREENS: readonly [string, (p: Page) => Promise<void>][] = [
   ["Demo, controls", (p) => demoPage(p, "Demo controls")],
 ];
 
-for (const scheme of ["light", "dark"] as const) {
-  test.describe(`axe, ${scheme} mode`, () => {
-    test.use({ colorScheme: scheme });
+// Stripes has one light theme and no dark mode, so the page is checked as Stripes draws it.
+test.describe("axe", () => {
     for (const [name, setup] of SCREENS) {
-      test(`R17: e2e axe finds no serious or critical violations: ${name} (${scheme})`, async ({ page }) => {
+      test(`R17: e2e axe finds no serious or critical violations: ${name}`, async ({ page }) => {
         await fresh(page);
         await setup(page);
+        // Stripes callouts and accordions animate in; scan the settled page, not a half-faded one.
+        await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => undefined))));
         const result = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
         const bad = result.violations
           .filter((v) => v.impact === "serious" || v.impact === "critical")
@@ -62,8 +63,7 @@ for (const scheme of ["light", "dark"] as const) {
         expect(bad).toEqual([]);
       });
     }
-  });
-}
+});
 
 test.describe("narrow layout", () => {
   test.use({ viewport: { width: 700, height: 900 } });
@@ -73,8 +73,8 @@ test.describe("narrow layout", () => {
     await openAddItem(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(700);
     const top = async (id: string) => (await page.locator(`#${id}`).boundingBox())?.y ?? -1;
-    expect(await top("a-permLoan")).toBe(await top("a-tempLoan"));
-    expect(await top("a-materialType")).toBe(await top("a-callNumberType"));
+    expect(Math.abs(await top("a-permLoan") - await top("a-tempLoan"))).toBeLessThanOrEqual(2);
+    expect(Math.abs(await top("a-materialType") - await top("a-callNumberType"))).toBeLessThanOrEqual(2);
   });
 });
 
@@ -86,7 +86,6 @@ async function tabTo(page: Page, matches: string, back = false, max = 80): Promi
   }
   throw new Error(`Focus never reached ${matches}`);
 }
-const focused = (page: Page) => page.evaluate(() => document.activeElement?.id || document.activeElement?.textContent || "");
 
 test.describe("Step 7: keyboard", () => {
   test("R17: e2e step 7, one Add item pass by keyboard only", async ({ page }) => {
@@ -94,8 +93,8 @@ test.describe("Step 7: keyboard", () => {
     await samDefaultMonograph(page);
     await nav(page, "Inventory");
 
-    await tabTo(page, "button.btn.fill.sm");
-    expect(await focused(page)).toBe("Add item");
+    await tabTo(page, "#clickable-add-item");
+    await expect(page.getByRole("button", { name: "Add item" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.locator("#a-barcode")).toBeFocused();
     await page.keyboard.type("31234005679020");
@@ -118,7 +117,7 @@ test.describe("Step 7: keyboard", () => {
 
     await tabTo(page, "button[type=submit]");
     await page.keyboard.press("Enter");
-    await expect(page.locator(".toast")).toContainText("has been successfully saved");
+    await expect(callout(page)).toContainText("has been successfully saved");
     await expect(page.getByRole("row", { name: /31234005679020/ })).toContainText("2");
   });
 

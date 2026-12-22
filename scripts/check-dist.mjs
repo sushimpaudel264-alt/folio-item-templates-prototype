@@ -17,7 +17,7 @@ const url = pathToFileURL(dist + "index.html").href;
 await page.goto(url);
 await page.getByRole("button", { name: "Add item" }).click();
 const h1 = await page.locator("h1").textContent();
-const sections = await page.locator("h2.sec").count();
+const sections = await page.locator(".formbody h2").count();
 const banner = await page.getByRole("note").first().textContent();
 await browser.close();
 console.log(`Opened ${url}\n  h1: ${h1}\n  form sections: ${sections}\n  banner: ${banner}\n  console errors: ${errors.length}`);

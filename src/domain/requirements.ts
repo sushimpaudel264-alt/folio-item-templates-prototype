@@ -128,7 +128,7 @@ export const REQUIREMENTS: readonly Requirement[] = [
     priority: "Must", phase: 1, status: "Cannot be shown in a prototype", where: "Whole demo by keyboard (step 7); docs/accessibility.md",
     tests: [],
     e2e: ["R17: e2e step 7, one Add item pass by keyboard only", "R17: e2e the Actions menu works with arrow keys and Escape", "R17: e2e the skip link moves focus to the main content", "R17: e2e after deleting a template, focus moves to the main content", "R17: e2e at 700 px nothing scrolls sideways and tagged fields line up with their neighbours"],
-    note: "Checked: axe scans (WCAG 2.1 A/AA and best practice) of 17 screens in light and dark mode with no serious or critical violations, and a scripted keyboard-only pass of the demo (Playwright), recorded in docs/accessibility.md. Still needed: a pass by a person using a screen reader, a review against FOLIO's UI guidelines, and testing on the library's own FOLIO release.",
+    note: "Checked: axe scans (WCAG 2.1 A/AA and best practice) of 17 screens (light mode only: Stripes has no dark mode) with no serious or critical violations, and a scripted keyboard-only pass of the demo (Playwright), recorded in docs/accessibility.md. Still needed: a pass by a person using a screen reader, a review against FOLIO's UI guidelines, and testing on the library's own FOLIO release.",
   },
   {
     id: "R18", text: "Managers assign templates to specific users.",

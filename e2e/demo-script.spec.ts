@@ -1,5 +1,5 @@
 import {
-  createMonograph, demoPage, expect, fresh, nav, openAddItem, samDefaultMonograph, signInAs, tagOf, test,
+  callout, createMonograph, demoPage, errorSummary, expect, fresh, nav, openAddItem, samDefaultMonograph, signInAs, tagOf, test,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => { await fresh(page); });
@@ -13,7 +13,7 @@ test.describe("Step 1: the problem", () => {
     await expect(page.locator("#a-barcode")).toBeFocused();
     await expect(page.getByText("Assigned when you save")).toBeVisible();
     await expect(page.getByText("Available (set by FOLIO)")).toBeVisible();
-    await expect(page.locator("h2.sec")).toHaveText([
+    await expect(page.locator(".formbody h2")).toHaveText([
       "Administrative data", "Item data", "Enumeration data", "Condition", "Item notes",
       "Loan and availability", "Location", "Electronic access",
     ]);
@@ -94,7 +94,7 @@ test.describe("Step 3: every day", () => {
     await page.locator("#a-barcode").fill("31234005679015");
     await page.getByRole("button", { name: "Save & close" }).click();
     await expect(page.getByRole("heading", { level: 1, name: "The sound and the fury" })).toBeVisible();
-    await expect(page.locator(".toast")).toHaveText(/^The item - HRID it\d{11} has been successfully saved\.$/);
+    await expect(callout(page)).toHaveText(/^The item - HRID it\d{11} has been successfully saved\.$/);
     const row = page.getByRole("row", { name: /31234005679015/ });
     await expect(row).toContainText("Available");
     await expect(row).toContainText("book");
@@ -166,7 +166,7 @@ test.describe("Step 5: safety", () => {
     await openAddItem(page);
     await page.locator("#a-barcode").fill("31234005678900");
     await page.getByRole("button", { name: "Save & close" }).click();
-    await expect(page.getByRole("alert")).toContainText("Barcode: Barcode already exists. Barcodes must be unique.");
+    await expect(errorSummary(page)).toContainText("Barcode: Barcode already exists. Barcodes must be unique.");
     await expect(page.locator("#a-barcode")).toBeFocused();
     await expect(page.locator("#a-barcode")).toHaveAttribute("aria-invalid", "true");
     await expect(page.locator("#a-barcode")).toHaveAttribute("aria-describedby", /a-barcode-err/);
@@ -175,8 +175,8 @@ test.describe("Step 5: safety", () => {
   test("R11: e2e required fields are checked on a blank form", async ({ page }) => {
     await openAddItem(page);
     await page.getByRole("button", { name: "Save & close" }).click();
-    await expect(page.getByRole("alert")).toContainText("Material type: Please select a value");
-    await expect(page.getByRole("alert")).toContainText("Permanent loan type: Please select a value");
+    await expect(errorSummary(page)).toContainText("Material type: Please select a value");
+    await expect(errorSummary(page)).toContainText("Permanent loan type: Please select a value");
     await expect(page.locator("#a-materialType")).toBeFocused();
   });
 
@@ -202,7 +202,7 @@ test.describe("Step 5: safety", () => {
     await page.getByRole("menuitem", { name: "Edit" }).click();
     await page.locator("#e-materialType").selectOption("text");
     await page.getByRole("button", { name: "Save & close" }).click();
-    await expect(page.locator(".toast")).toContainText("Items already saved are not changed.");
+    await expect(callout(page)).toContainText("Items already saved are not changed.");
     await nav(page, "Inventory");
     await page.getByRole("button", { name: "31234005679015" }).click();
     const record = page.getByRole("region", { name: "Item record" });
@@ -236,7 +236,9 @@ test.describe("Step 6: edge cases", () => {
 
   test("R5: e2e option 3 hides defaults and opens Add item on None", async ({ page }) => {
     await demoPage(page, "Demo controls");
-    await page.getByLabel("Option 3: a named template per cataloger, no default").check();
+    // Stripes draws the radio button inside its label; people click the label, so the test does too.
+    await page.locator('label[for="mode-3"]').click();
+    await expect(page.getByLabel("Option 3: a named template per cataloger, no default")).toBeChecked();
     await signInAs(page, "alex");
     await nav(page, "Settings");
     await expect(page.getByRole("columnheader", { name: "My default" })).toHaveCount(0);
@@ -260,9 +262,10 @@ test.describe("Step 8: decisions", () => {
     await expect(page.getByRole("row", { name: /^R19/ })).toContainText("Phase 2, not built");
     await expect(page.getByRole("row", { name: /^R17/ })).toContainText("Cannot be shown in a prototype");
     await page.getByRole("navigation", { name: "Demo" }).getByRole("button", { name: "What this prototype does not prove" }).click();
-    await expect(page.getByText("It does not run inside FOLIO or Stripes.", { exact: false })).toBeVisible();
+    await expect(page.getByText("It does not run inside FOLIO.", { exact: false })).toBeVisible();
+    await expect(page.getByText("but not the Stripes platform (stripes-core)", { exact: false })).toBeVisible();
     await page.getByRole("navigation", { name: "Demo" }).getByRole("button", { name: "Decisions needed" }).click();
-    await expect(page.getByRole("heading", { level: 2 })).toHaveCount(7);
+    await expect(page.locator(".block h2")).toHaveCount(7);
     await expect(page.locator("body")).not.toContainText(/feasible|proven|ready for production/i);
   });
 

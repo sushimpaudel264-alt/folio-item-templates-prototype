@@ -30,6 +30,10 @@ export async function openAddItem(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { level: 1, name: "Add item" })).toBeVisible();
 }
 export const tagOf = (page: Page, id: string) => page.locator(`label[for="${id}"] .tag, #${id} .tag`);
+/** The latest Stripes callout, the message FOLIO shows after an action. */
+export const callout = (page: Page) => page.locator("[data-test-callout-element]").last();
+/** The error summary above the form (Stripes also puts an empty alert region under each field). */
+export const errorSummary = (page: Page) => page.getByRole("alert").filter({ hasText: "The item was not saved" });
 
 /** Demo step 2: Maria creates Gorgas monograph with only five values. */
 export async function createMonograph(page: Page): Promise<void> {
@@ -42,7 +46,7 @@ export async function createMonograph(page: Page): Promise<void> {
   await page.locator("#e-pieces").fill("1");
   await page.locator("#e-permLoan").selectOption("Can circulate");
   await page.getByRole("button", { name: "Save & close" }).click();
-  await expect(page.locator(".toast")).toContainText("Template created.");
+  await expect(callout(page)).toContainText("Template created.");
 }
 
 /** Demo step 3 setup: Sam makes Gorgas monograph their default. */
@@ -51,5 +55,5 @@ export async function samDefaultMonograph(page: Page): Promise<void> {
   await signInAs(page, "sam");
   await page.getByRole("button", { name: "Actions for Gorgas monograph" }).click();
   await page.getByRole("menuitem", { name: "Set as my default" }).click();
-  await expect(page.locator(".toast")).toContainText("is now your default");
+  await expect(callout(page)).toContainText("is now your default");
 }
