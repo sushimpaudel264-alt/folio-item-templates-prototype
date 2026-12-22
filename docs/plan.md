@@ -42,7 +42,7 @@ docs/           plan, accessibility, requirements-coverage (generated), demo-scr
 | `bun:test` doesn't run under Vitest | Change the import line to `vitest`. The API is the same. |
 | `file://` builds | Single-file build, checked by opening `dist/index.html` through `file://` in Playwright. |
 | Scope: 6 work packages, about 15 screens and states | Build in order and commit after each package. Anything that doesn't fit is recorded in the coverage page, not faked. |
-| Dark-mode contrast and axe on every screen | Colours come from CSS variables that axe checks in both colour schemes. |
+| Dark-mode contrast and axe on every screen | Colours come from CSS variables that axe checks in both colour schemes. *(Stage 1: dark mode was dropped. Stripes has none, and the prototype follows FOLIO's look.)* |
 | The manual keyboard pass is done by me through Playwright, not by a person with a screen reader | `docs/accessibility.md` will say so. A human screen-reader pass is still needed. |
 | `localStorage` state from an older build | Versioned key. An unknown or old shape falls back to the seed data. |
 

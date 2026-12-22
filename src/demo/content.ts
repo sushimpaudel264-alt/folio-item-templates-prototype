@@ -74,13 +74,16 @@ export const PHASE_2: readonly string[] = [
 
 export const LIMITS: readonly string[] = [
   "It does not run inside FOLIO. It is a separate web page with sample data.",
-  "Its screens use FOLIO's Stripes component library (@folio/stripes-components 13), but not the Stripes platform (stripes-core): there is no FOLIO login, back end, permission check or translation set.",
-  "It does not use ui-inventory's code. The Inventory screens are rebuilt from Stripes components to look like them, so details differ from the real Add item form.",
+  "Its screens use FOLIO's Stripes component library (@folio/stripes-components 13.1.2), but not the Stripes platform (stripes-core): there is no FOLIO login, back end, permission check or Okapi connection.",
+  "It does not run ui-inventory's code. The Add item form is rebuilt to match ui-inventory 14.1.0's item form (react-final-form, the same field names, element ids, accordions and translation keys), but it is a copy of the pattern, not the real form, and some details differ (listed in docs/folio-code-notes.md).",
+  "Some FOLIO parts are stand-ins written for this prototype: the location picker (FOLIO's LocationSelection and LocationLookup), the number generator button (@folio/service-interaction), the form wrapper with its unsaved-changes check (stripes-final-form) and the settings page layout (EntryManager). Bound-with titles cannot be added: that needs FOLIO's instance search.",
+  "How the Template menu would hook into ui-inventory's CreateItem and ItemForm, and how a form opened from a template gets past FOLIO's rule that Save stays off until a change, are this prototype's own answers. FOLIO's Inventory team has not reviewed them.",
   "Adding a Template menu to the real Add item form is not confirmed to be possible.",
-  "Storing templates and per-user defaults in mod-settings is untested.",
+  "Storing templates and per-user defaults in mod-settings is untested. Per-user settings would be a new pattern for ui-inventory, which keeps none today.",
   "The permission names are proposed. They have not been checked against any FOLIO release.",
   "No FOLIO release or platform (Eureka or other) has been tested.",
   "Check-in/check-out notes and item notes may be required in the library's configuration. That would change the template field list.",
   "R17's \"tested on our own FOLIO release\" is not met.",
   "Reference lists, number generators and saved items are stand-ins kept in this browser, not the tenant's data.",
+  "Save & keep editing on a new item is a proposed change: FOLIO shows that button only when editing an existing item.",
 ];

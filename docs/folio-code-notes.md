@@ -257,9 +257,55 @@ Most valuable section. All points are Confirmed in code unless marked.
 
 | Today in the prototype | What the code shows | Status |
 |---|---|---|
-| 8 accordions | 9 live accordions; Bound-with and analytics is missing | to fix in Stage 2 |
-| Field ids such as `a-barcode` | `additem_barcode`, `additem_materialType`, `additem_loanTypePerm`, accordion ids `acc01`…`acc10` | to fix in Stage 2 |
-| "Save & keep editing" on create | real form shows it on edit only | keep (board mock-up), but say so |
-| Disabled loan type (R15) | loan types have no active flag; only locations do | reframe R15 demo |
-| Statistical codes as a plain select | `Selection` (filterable) in `RepeatableField` | to fix in Stage 2 |
-| Dialogs announced as modal | Stripes `Modal` sets no `aria-modal`; the prototype does not add it | **gap today, on the live site too** |
+| 8 accordions | 9 live accordions; Bound-with and analytics is missing | **done in Stage 1** (Bound-with is a stub, see section 10) |
+| Field ids such as `a-barcode` | `additem_barcode`, `additem_materialType`, `additem_loanTypePerm`, accordion ids `acc01`…`acc10` | **done in Stage 1** |
+| "Save & keep editing" on create | real form shows it on edit only | **kept and labelled "Proposed" in Stage 1** |
+| Disabled loan type (R15) | loan types have no active flag; only locations do | **reframed in Stage 1**: deleted loan type plus inactive location |
+| Statistical codes as a plain select | `Selection` (filterable) in `RepeatableField` | **done in Stage 1** |
+| Dialogs announced as modal | Stripes `Modal` sets no `aria-modal`; the prototype does not add it | **fixed in Stage 1** (`src/folio/ariaModal.ts`; checked by the end-to-end tests) |
+
+## 10. Stage 1 result compared with these notes
+
+Stage 1 (branch `stage1-add-item-spike`) rebuilt Add item and the template editor on react-final-form. This section lists where the result now matches the code above and where it still differs.
+
+### Matches
+
+- react-final-form with `arrayMutators` and ui-inventory's `updateValue` mutator; repeatable rows through `react-final-form-arrays` and Stripes `RepeatableField`.
+- Every field `name` in the table in section 2 except `additionalCallNumbers[]` and `boundWithTitles[]`, with the same mix of objects (`materialType.id`, ...) and plain ids (`statisticalCodeIds[]`, ...).
+- Element ids (`additem_*`, `input_*`), accordion ids and order (`acc01`–`acc10`, no `acc07`), Stripes' default h3 accordion headings under the h2 `ui-inventory.itemRecord`, and `AccordionStatus` with `ExpandAllButton`.
+- 82 translation strings under ui-inventory's own keys (see THIRD_PARTY_NOTICES.md).
+- Layout: `Paneset isRoot` > `Pane defaultWidth="100%" dismissible`, `paneSub` from `ui-inventory.holdingsTitle`, `PaneFooter` with `#cancel-item-edit` and `#clickable-save-item` (`type="submit"`, `primary mega`).
+- Initial values `{ status: { name: 'Available' }, holdingsRecordId }`; status shown disabled.
+- `validate`: material type and permanent loan type with `ui-inventory.selectToContinue`; note rows checked as whole rows; barcode check skipped when empty or equal to the initial barcode, message `ui-inventory.barcodeTaken`.
+- Statistical codes in a filterable `Selection`; check in / check out note types hard-coded; damaged status stamps today's date.
+- Inactive-location confirmation with ui-inventory's own strings, run on user selection only.
+- Template values never include `OMITTED_INITIAL_FIELDS` (`id`, `hrid`, `order`, `barcode`, `lastCheckIn`) or any other copy-specific field.
+- The success callout text of `ui-inventory.item.successfullySaved`.
+- Settings: a list, a detail pane with an Actions menu, and a full-screen editor (`Paneset isRoot`, `Pane 100%`, Cancel and Save & close disabled while pristine), following `TargetProfiles.js` and `TargetProfileForm.js`.
+
+### Mismatches (deliberate or not yet done)
+
+| # | Area | ui-inventory 14.1.0 | Prototype after Stage 1 | Why |
+|---|---|---|---|---|
+| 1 | Save rule | `disabled={(pristine \|\| submitting) && !copy}`; keyboard shortcut ignores `copy` | `submitting \|\| (pristine && !prefilled)`, where prefilled means opened from a template and not yet saved (`folio.ts saveDisabled`) | R10. A proposed change; see section 9, risk 1. There is no keyboard shortcut in the prototype |
+| 2 | Template menu, tags, switch dialog | none | added in the form's subheader, above the h2 | the feature under study; no slot exists (risk 5) |
+| 3 | Save & keep editing on create | edit only | shown on create, labelled "Proposed"; after saving, the form is re-initialized with the saved item and the heading reads "Edit item · hrid" | board mock-up |
+| 4 | Page heading | no h1; the pane title only | an h1 "Add item" above the h2 | one h1 per screen in this prototype; FOLIO's pane header is not a heading here |
+| 5 | Pane title | instance title plus publisher and date | title plus a sample publication string | sample data |
+| 6 | Barcode check | async, `item-storage/items` query, memoized | synchronous, against the items saved in this browser | no back end |
+| 7 | `additionalCallNumbers[]` | repeatable block in acc02, validated | **not implemented** | recent FOLIO field; not a template field; time |
+| 8 | Bound-with titles | `BoundWithModal` with instance search | **stub**: the Add button is disabled with an explanation | no instance search |
+| 9 | Location fields | `LocationSelection` + `LocationLookup` (smart-components), data from Okapi | Stripes `Selection` over six sample locations, inactive ones labelled "(Inactive)"; no lookup modal | stand-in, `src/folio/LocationSelection.tsx` |
+| 10 | Number generators | `NumberGeneratorModalButton` opens a modal of sequences; shown per mod-settings (`off` / `onEditable` / `onNotEditable`); `useSharedNumber` | one click fills a made-up number; always shown; no shared number | stand-in, `src/folio/NumberGeneratorModalButton.tsx` |
+| 11 | Form wrapper and navigation check | `stripesFinalForm({ navigationCheck: true })`, react-router history, stripes-core dialog text | `StripesFinalForm` component; the check hooks into this app's screen changes (Cancel, the pane's X, top navigation, persona switch; not Reset demo); dialog text is the prototype's own | stand-in, `src/folio/StripesFinalForm.tsx`; stripes-core strings not read |
+| 12 | Row labels in repeatable fields | the same label on every row | numbered ("Note type, Item notes 1") | screen reader users can tell rows apart |
+| 13 | `formerIds`, `yearCaption` | arrays on the Item | arrays in the form, stored joined with "; " in the prototype's saved-item model | the older domain model kept; the form shape is FOLIO's |
+| 14 | Statistical code labels | "type: code - name" | "code - name" | sample data has no code types |
+| 15 | Call number fields | trimmed on blur | not trimmed on blur | small; not done |
+| 16 | Effective location and call number | shown on edit | not shown | create form only |
+| 17 | Settings page | `EntryManager` (stripes-smart-components) with a NavList of entries and stripes-connect saving | rebuilt from Stripes panes: an MCL with the columns the project brief asks for (Name, Material type, Permanent loan type, My default), opened from a button in the Name cell, a detail pane and the editor | EntryManager needs stripes-connect; MCL clickable rows fail axe (see docs/accessibility.md) |
+| 18 | Settings group | no "Templates" group | a proposed "Templates" group | new |
+| 19 | Reference ids | UUIDs from the tenant | ids made up from names (`mt-book`, `lt-can-circulate`); templates still store names and are converted when the form opens | storing ids in templates is left for Stage 2 |
+| 20 | Deleted reference values | not handled: a template would hold an id that no longer exists | left blank with a message; a deleted value stays listed only when the item already had it | R15 |
+| 21 | Component style | `ItemForm` is a class component | function components with hooks | React 18 style; no effect on behaviour |
+| 22 | Save failure | Create has no `onError`; Edit shows an `ErrorModal` | errors from the save are returned as submit errors and shown in the error summary | no back end |
