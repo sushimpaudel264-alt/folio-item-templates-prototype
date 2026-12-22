@@ -4,7 +4,7 @@
  * entries pane, and a detail pane for the chosen entry; New and Edit open a full-screen form.
  * EntryManager itself is not used (it needs stripes-connect); this rebuilds its three panes from Stripes components.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActionsMenu, Block, Dialog, PageHeading, StaticTable, type MenuItem } from "../../components/ui";
 import { FIELD_GROUPS, FIELD_LABELS, PERMISSIONS } from "../../domain/data";
 import { isEmptyValue } from "../../domain/logic";
@@ -42,6 +42,13 @@ export function TemplateList({ selected }: { selected?: string | undefined }) {
   const myDefault = data.defaults[persona];
   const manager = S.can("template.create");
   const open = data.templates.find((t) => t.id === selected);
+  const detailOpen = open !== undefined;
+  // MultiColumnList measures its container only on mount and on window resize, and Stripes' Paneset sizes
+  // the panes a moment later; a resize event once they settle lets the columns fit the entries pane.
+  useEffect(() => {
+    const t = window.setTimeout(() => window.dispatchEvent(new Event("resize")), 50);
+    return () => window.clearTimeout(t);
+  }, [detailOpen]);
 
   const rows: TemplateRow[] = data.templates.map((t) => ({ id: t.id, name: t.name, desc: t.desc, materialType: t.materialType, permLoan: t.permLoan }));
   const columns = ["name", "materialType", "permLoan", ...(option1 ? ["myDefault"] : [])];

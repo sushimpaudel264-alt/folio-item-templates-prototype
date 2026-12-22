@@ -32,6 +32,8 @@ code { font: 0.9rem/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhe
 .demobanner { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; padding: 5px 14px; font-size: var(--font-size-small); background: #fdf2e2; color: #5a2600; border-bottom: 1px solid #e2c49b; }
 .linkbtn { background: none; border: 0; padding: 0; color: var(--color-link); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
 .demobanner .linkbtn { color: inherit; }
+/* A selected MultiColumnList row is dark; its name button takes the row's light text colour. */
+[class*="mclSelected"] .linkbtn, [class*="mclSelected"] .fieldhint { color: inherit; }
 .presbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 6px 14px; background: var(--bg); border-bottom: 1px solid var(--color-border-p2); font-size: var(--font-size-small); }
 .presbar .presshow { color: var(--color-text-p2); }
 .presbar .sp { flex: 1; }
