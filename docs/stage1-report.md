@@ -26,15 +26,15 @@ Other changes:
 
 Commits, oldest first:
 
-- `b18efff` upgrade
-- `53c75ad` form rebuild
-- `8457205` e2e rewrite
-- `0ea7d53` lint
-- `7e8ed10` docs
-- `283cd23` settings fixes
-- `d5256ab` screenshots
-- `10c2665` per-user defaults as settings entries
-- `f9955c6` and `ee8d392` report
+- `98be294` upgrade
+- `66824e5` form rebuild
+- `deac939` e2e rewrite
+- `7813cd6` lint
+- `83b10ad` docs
+- `fcc8793` settings fixes
+- `5c97a90` screenshots
+- `965e298` per-user defaults as settings entries
+- `ba3eec8` and `fbcbe2d` report
 
 ## How templates work now
 
