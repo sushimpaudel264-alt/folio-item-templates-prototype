@@ -3,7 +3,7 @@ import { generateAccession, generateBarcode } from "../domain/logic";
 import { Button } from "../stripes";
 
 /**
- * STAND-IN for `NumberGeneratorModalButton` from `@folio/service-interaction` (^4.0.0), which ui-inventory's
+ * Stand-in for `NumberGeneratorModalButton` from `@folio/service-interaction` (^4.0.0), which ui-inventory's
  * ItemForm.js uses for barcode (generator="inventory_itemBarcode", line 593) and accession number
  * (generator="inventory_accessionNumber", line 615).
  *

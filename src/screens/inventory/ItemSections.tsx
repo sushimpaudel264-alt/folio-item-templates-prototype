@@ -293,7 +293,7 @@ function LocationTagFrame({ tpl, id, children }: { tpl: "permLocation" | "tempLo
 }
 
 /**
- * STUB: FOLIO adds bound-with titles through BoundWithModal, which searches instances (ItemForm.js,
+ * Stub: FOLIO adds bound-with titles through BoundWithModal, which searches instances (ItemForm.js,
  * BoundWithTitlesFields.js). There is no instance search here, so the list stays empty and the button is off.
  */
 function BoundWithStub() {

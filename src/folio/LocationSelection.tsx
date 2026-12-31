@@ -4,7 +4,7 @@ import { REF } from "../domain/folio";
 import { ConfirmationModal, Selection, type SelectOption } from "../stripes";
 
 /**
- * STAND-IN for `LocationSelection` and `LocationLookup` from `@folio/stripes/smart-components`, wrapped the way
+ * Stand-in for `LocationSelection` and `LocationLookup` from `@folio/stripes/smart-components`, wrapped the way
  * ui-inventory's src/edit/common/LocationSelectionWithCheck.js wraps them.
  *
  * Real: LocationSelection loads locations from Okapi (`locations?query=...`) and offers a filterable list;

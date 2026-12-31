@@ -1,11 +1,11 @@
 /**
- * STAND-IN for mod-settings storage of each cataloger's default template (R5, R13). Pure: no DOM, no storage.
+ * Stand-in for mod-settings storage of each cataloger's default template (R5, R13). Pure: no DOM, no storage.
  *
  * ui-inventory reads mod-settings through `settings/entries` with a `scope` and a `key`, for example the number
  * generator options (scope "ui-inventory.number-generator-settings.manage", key "number-generator-settings";
  * see docs/folio-code-notes.md, section 4). Every such entry in ui-inventory is global.
  *
- * NEW PATTERN: a default template belongs to one user, so each default is an entry with a `userId`. ui-inventory
+ * New pattern: a default template belongs to one user, so each default is an entry with a `userId`. ui-inventory
  * has no per-user entry today; that mod-settings accepts one is Assumed from its design and is untested.
  * The scope and key names below are proposed, not FOLIO's.
  */

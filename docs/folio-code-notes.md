@@ -1,94 +1,91 @@
-# FOLIO code notes: how the real Add item form and Settings are built
+# Notes on FOLIO's code
 
-Read-only study of FOLIO's open-source front end, done so the prototype follows FOLIO's real patterns.
+These notes cover how ui-inventory builds Add item and its settings pages. I wrote them so the prototype would follow the real thing. They're based on reading the source: ui-inventory 14.1.0 (git `01f419e5`) and stripes-components a little after 13.1.0 (git `c5e4e24b`), both Apache-2.0. The prototype now runs stripes-components 13.1.2.
 
-| Repo | Version read | Exact checkout | Licence |
-|---|---|---|---|
-| `ui-inventory` (`@folio/inventory`) | 14.1.0 (`package.json`) | git `01f419e5`, 2026-12-21 | Apache-2.0 |
-| `stripes-components` (`@folio/stripes-components`) | `package.json` says 13.1.0 | git `c5e4e24b`, 2026-12-21, which is **`v13.1.0-63`**: 63 commits after the 13.1.0 release | Apache-2.0 |
+Everything here was read in the code unless it says *assumed*. Some packages weren't available to read, so anything that depends on their insides is assumed:
 
-The prototype installs **13.0.11** from FOLIO's npm registry. Where the checkout differs from what the prototype runs, the note says so.
+- stripes-core
+- stripes-smart-components (EntryManager, ControlledVocab, LocationSelection and others)
+- stripes-final-form
+- @folio/service-interaction
+- stripes-inventory-components
 
-**Confirmed** means the statement was read in the code. **Assumed** means it is inferred and was not read. Not read at all: `stripes-core`, `stripes-smart-components` (ControlledVocab, ConfigManager, EntryManager, Settings, LocationSelection), `stripes-final-form`, `@folio/service-interaction` (number generator) and `stripes-inventory-components`. None of them is in the reference folders, and ui-inventory has no `node_modules`. Anything that depends on their internals is marked Assumed.
-
-Paths below are relative to each repo's root.
-
----
+Paths are relative to each repo.
 
 ## 1. Add item form
 
 ### Route and parents
 
-- **Confirmed.** The route is `src/index.js:157-160`, `${path}/create/:id/:holdingId/item`, rendered by `CreateItemRoute`.
-- **Confirmed.** `src/routes/CreateItemRoute.js` reads `{ id, holdingId }` with `useParams()` and reference data with `useContext(DataContext)`. The parent ids therefore come from the URL path.
-- **Confirmed.** The button is `src/Instance/HoldingsList/Holding/HoldingButtonsGroup/AddItemButton.js:20`:
+- The route is `src/index.js:157-160`, `${path}/create/:id/:holdingId/item`, rendered by `CreateItemRoute`.
+- `src/routes/CreateItemRoute.js` reads `{ id, holdingId }` with `useParams()` and reference data with `useContext(DataContext)`. The parent ids therefore come from the URL path.
+- The button is `src/Instance/HoldingsList/Holding/HoldingButtonsGroup/AddItemButton.js:20`:
   - id `clickable-new-item-${holding.id}`, label `ui-inventory.addItem`;
   - shown only inside `<IfPermission perm="ui-inventory.item.create">` (`HoldingButtonsGroup.js:49-56`);
   - it navigates with `navigateToItemCreatePage` (`src/Instance/utils.js:41-50`).
-- **Confirmed.** `src/Item/CreateItem/CreateItem.js:38-39` loads the instance and holdings with `useInstanceQuery` and `useHoldingQuery`, and shows `LoadingView` until both are loaded.
+- `src/Item/CreateItem/CreateItem.js:38-39` loads the instance and holdings with `useInstanceQuery` and `useHoldingQuery`, and shows `LoadingView` until both are loaded.
 
 ### Initial values
 
-- **Confirmed.** `CreateItem.js:44-47`:
+- `CreateItem.js:44-47`:
   ```js
   const initialValues = useMemo(() => ({ status: { name: 'Available' }, holdingsRecordId: holding.id }), [holding.id]);
   ```
   These are the only defaults. There is no material type, loan type or location default.
-- **Confirmed.** The props passed to `ItemForm` are `form`, `key={holding.id}`, `initialValues`, `numberGeneratorData`, `onSubmit`, `onCancel`, `instance`, `holdingsRecord`, `referenceTables`, `okapi`, `intl` and `stripes` (`CreateItem.js:83-97`).
+- The props passed to `ItemForm` are `form`, `key={holding.id}`, `initialValues`, `numberGeneratorData`, `onSubmit`, `onCancel`, `instance`, `holdingsRecord`, `referenceTables`, `okapi`, `intl` and `stripes` (`CreateItem.js:83-97`).
 
 ### Saving
 
-- **Confirmed.** `src/Item/hooks/useItemMutation/useItemMutation.js:10-16` uses react-query `useMutation` with `useOkapiKy` to send **`POST inventory/items`** (`PUT inventory/items/{id}` on edit).
-- **Confirmed.** On create, `onSubmit` passes the values unchanged (`CreateItem.js:76-78`). On success, `CreateItem.js:60-72` returns to the instance and sends the callout `ui-inventory.item.successfullySaved` with `{hrid}`.
-- **Confirmed.** Create has no `onError` handler; Edit has one, with an `ErrorModal`.
+- `src/Item/hooks/useItemMutation/useItemMutation.js:10-16` uses react-query `useMutation` with `useOkapiKy` to send **`POST inventory/items`** (`PUT inventory/items/{id}` on edit).
+- On create, `onSubmit` passes the values unchanged (`CreateItem.js:76-78`). On success, `CreateItem.js:60-72` returns to the instance and sends the callout `ui-inventory.item.successfullySaved` with `{hrid}`.
+- Create has no `onError` handler; Edit has one, with an `ErrorModal`.
 
 ### When Save is enabled (R10)
 
-- **Confirmed.** Both Save buttons use `disabled={(pristine || submitting) && !copy}` (`src/edit/items/ItemForm.js:263` and `:274`).
-- **Confirmed.** The keyboard shortcut uses `handleKeyCommand(handleSubmit, { disabled: pristine || submitting })` (`:397`). It ignores `copy`.
-- **Confirmed.** Only `DuplicateItem` passes `copy` (`DuplicateItem.js:128`).
+- Both Save buttons use `disabled={(pristine || submitting) && !copy}` (`src/edit/items/ItemForm.js:263` and `:274`).
+- The keyboard shortcut uses `handleKeyCommand(handleSubmit, { disabled: pristine || submitting })` (`:397`). It ignores `copy`.
+- Only `DuplicateItem` passes `copy` (`DuplicateItem.js:128`).
 
 ### Footer (`getFooter`, `ItemForm.js:239-292`)
 
-- **Confirmed.** It is a `PaneFooter` with:
+- It is a `PaneFooter` with:
   - Cancel: `id="cancel-item-edit"`;
   - "Save & keep editing": label `stripes-components.saveAndKeepEditing`; shown only when `showKeepEditingButton` is set;
   - "Save & close": `id="clickable-save-item"`, `type="submit"`, `buttonStyle="primary mega"`.
-- **Confirmed.** Only `EditItem` passes `showKeepEditingButton` (`EditItem.js:142-143`). **On create, the real form has no "Save & keep editing".** The prototype shows it on create because the board mock-up does.
+- Only `EditItem` passes `showKeepEditingButton` (`EditItem.js:142-143`). **On create, the real form has no "Save & keep editing".** The prototype shows it on create because the board mock-up does.
 
 ### Validation (R11)
 
-- **Confirmed.** The form-level `validate(values)` is at `ItemForm.js:86-115`. It sets errors for missing `materialType.id` and `permanentLoanType.id` (message `ui-inventory.selectToContinue`). It also validates note rows (`validateOptionalField`, `src/utils.js:292`) and additional call numbers.
-- **Confirmed.** The `required` prop on those Selects only changes how they look; `validate` is what blocks the save.
-- **Confirmed.** Barcode uniqueness is an async field validator, `validateBarcode` (`ItemForm.js:133-152`), wrapped in a memoize helper (`src/edit/formUtils.js:1-13`):
+- The form-level `validate(values)` is at `ItemForm.js:86-115`. It sets errors for missing `materialType.id` and `permanentLoanType.id` (message `ui-inventory.selectToContinue`). It also validates note rows (`validateOptionalField`, `src/utils.js:292`) and additional call numbers.
+- The `required` prop on those Selects only changes how they look; `validate` is what blocks the save.
+- Barcode uniqueness is an async field validator, `validateBarcode` (`ItemForm.js:133-152`), wrapped in a memoize helper (`src/edit/formUtils.js:1-13`):
   - it skips the check when the barcode is empty or equals `initialValues.barcode`;
   - otherwise `checkUniqueBarcode` (`:117-131`) fetches `item-storage/items?limit=0&query=barcode=="…"` and returns `ui-inventory.barcodeTaken` when `totalRecords > 0`.
 
 ### Number generators (R12)
 
-- **Confirmed.** The button is `NumberGeneratorModalButton` from `@folio/service-interaction` (`ItemForm.js:16`). Its internals are Assumed.
+- The button is `NumberGeneratorModalButton` from `@folio/service-interaction` (`ItemForm.js:16`). Its internals are assumed.
   - Barcode: `generator="inventory_itemBarcode"` (`:593-604`), callback `change('barcode', value)`.
   - Accession number: `generator="inventory_accessionNumber"` (`:615-628`). When `useSharedNumber` is set, one number fills both the accession number and the call number (`:424-443`).
-- **Confirmed.** Whether a generator appears comes from mod-settings. `src/common/hooks/useNumberGeneratorOptions/useNumberGeneratorOptions.js` calls `ky.get('settings/entries', { searchParams: { query: 'scope==ui-inventory.number-generator-settings.manage and key==number-generator-settings' } })`.
+- Whether a generator appears comes from mod-settings. `src/common/hooks/useNumberGeneratorOptions/useNumberGeneratorOptions.js` calls `ky.get('settings/entries', { searchParams: { query: 'scope==ui-inventory.number-generator-settings.manage and key==number-generator-settings' } })`.
   - Each field is `off`, `onEditable` or `onNotEditable` (`src/settings/NumberGeneratorSettings/constants.js`).
   - `onNotEditable` disables the text field and keeps the button (`ItemForm.js:413-422`).
 
 ## 2. Form structure
 
-**Confirmed.** The form library is react-final-form:
+The form library is react-final-form:
 - `Field` from `react-final-form`; `FieldArray` from `react-final-form-arrays` for repeatable rows; `OnChange` from `react-final-form-listeners`;
 - the whole form is wrapped by `stripesFinalForm` from `@folio/stripes/final-form`. The export is `withRouter(stripesFinalForm({ validate, mutators, navigationCheck: true })(ItemForm))` (`ItemForm.js:1099-1103`);
 - the custom mutator is `updateValue` (`src/edit/formUtils.js:15-19`);
 - `ItemForm` is a class component.
 
-**Confirmed.** Layout:
+Layout:
 - `Paneset isRoot` > `Pane defaultWidth="100%" dismissible` (`:471-478`);
 - `paneTitle` = instance title, plus publisher and date (`:478-492`);
 - `paneSub` = `ui-inventory.holdingsTitle`, " Holdings: {location} > {callNumber}" (`:493-503`);
 - an h2 `ui-inventory.itemRecord`;
 - `AccordionStatus` > `ExpandAllButton` + `AccordionSet` > `Accordion id="acc0N"` (`:520-546`).
 
-Accordions in order, with the field `name` (the Item property) and the component. All Confirmed from `ItemForm.js:546-1056` and the field files it names.
+Accordions in order, with the field `name` (the Item property) and the component. From `ItemForm.js:546-1056` and the field files it names.
 
 | # | Accordion id and label key | Field `name` and component |
 |---|---|---|
@@ -103,21 +100,21 @@ Accordions in order, with the field `name` (the Item property) and the component
 | 9 | `acc09` `electronicAccess` | `electronicAccess[]`: `relationshipId` Select, `uri`, `linkText`, `materialsSpecification`, `publicNote` |
 | 10 | `acc10` `boundWithTitles` | `boundWithTitles[]`, added through a BoundWithModal |
 
-- **Confirmed.** **There are 9 live accordions, not 8.** The prototype's eight match the first nine except Bound-with, which is a "never in a template" field.
-- **Confirmed.** Reference values are a mix of objects and plain ids:
+- **There are 9 live accordions, not 8.** The prototype's eight match the first nine except Bound-with, which is a "never in a template" field.
+- Reference values are a mix of objects and plain ids:
   - objects: `materialType.id`, `permanentLoanType.id`, `temporaryLoanType.id`, `permanentLocation.id`, `temporaryLocation.id`, `status.name`;
   - plain ids: `itemLevelCallNumberTypeId`, `itemDamagedStatusId`, `notes[].itemNoteTypeId`, `electronicAccess[].relationshipId`, `statisticalCodeIds[]`.
-- **Confirmed.** Effective location and effective call number show only on edit (`:522`).
+- Effective location and effective call number show only on edit (`:522`).
 
 ## 3. Settings
 
-- **Confirmed.** The `stripes.actsAs` list in `package.json` includes `"settings"`. `src/index.js:105-106` renders `<Settings/>` when the platform passes `showSettings` (that platform side is Assumed).
-- **Confirmed.** `src/settings/InventorySettings/InventorySettings.js:343-349` renders `<Settings sections={getSections(...)} paneTitle="ui-inventory.inventory.label">` from `@folio/stripes/smart-components`.
+- The `stripes.actsAs` list in `package.json` includes `"settings"`. `src/index.js:105-106` renders `<Settings/>` when the platform passes `showSettings` (that platform side is assumed).
+- `src/settings/InventorySettings/InventorySettings.js:343-349` renders `<Settings sections={getSections(...)} paneTitle="ui-inventory.inventory.label">` from `@folio/stripes/smart-components`.
   - `sections` is a list of `{ label, pages: [{ route, label, component, perm }] }`.
   - Groups in order: General, Instances, Holdings, Items (`:234-256`: itemNoteTypes, loantypes, materialtypes), "Instances, Holdings, Items", "Holdings, Items", and Integrations (conditional).
   - **There is no "Templates" group today.** Within a group, pages are listed alphabetically.
-- **Confirmed.** `addPerm` (`:87-89`) falls back to `ui-inventory.settings.list.view`, so a user without the edit permission still sees the page, read-only.
-- **Confirmed. Two list-and-editor patterns:**
+- `addPerm` (`:87-89`) falls back to `ui-inventory.settings.list.view`, so a user without the edit permission still sees the page, read-only.
+- **Two list-and-editor patterns:**
   - **ControlledVocab**, inline-editable rows. Used by the Items pages, for example `MaterialTypesSettings.js:41-61`:
     - `baseUrl`, `records`, `label`, `visibleFields`, `columnMapping`, `readOnlyFields`;
     - `itemTemplate={{ source: 'local' }}` (default values for a new **row**, not an item template);
@@ -126,58 +123,58 @@ Accordions in order, with the field `name` (the Item property) and the component
   - **EntryManager**: list, detail view and full editor form. Used by `src/settings/TargetProfiles.js`:
     - `entryList`, `detailComponent`, `entryFormComponent`, `permissions={{ put, post, delete }}`, saving through a stripes-connect mutator.
     - The form, `TargetProfileForm.js:171-230`, is a react-final-form `<Form mutators={arrayMutators}>` inside `Paneset > Pane defaultWidth="100%"` with a `PaneFooter`, Cancel and "Save & close" (`disabled={pristine || submitting}`).
-    - **This is the closest pattern for an Item templates page**, since a template has many fields and repeatable rows. What EntryManager provides itself is Assumed.
-- **Confirmed.** Single-record settings use `ConfigManager` with a mod-settings `scope` (`NumberGeneratorSettings.js:34-42`, `DisplaySettings.js:67-92`). `FastAddSettings.js` still uses legacy mod-configuration (`moduleName`). That ConfigManager writes to `settings/entries` when given a scope is Assumed (inferred from the permissions).
+    - **This is the closest pattern for an Item templates page**, since a template has many fields and repeatable rows. What EntryManager provides itself is assumed.
+- Single-record settings use `ConfigManager` with a mod-settings `scope` (`NumberGeneratorSettings.js:34-42`, `DisplaySettings.js:67-92`). `FastAddSettings.js` still uses legacy mod-configuration (`moduleName`). That ConfigManager writes to `settings/entries` when given a scope is assumed (inferred from the permissions).
 
 ## 4. Existing templates
 
-- **Confirmed.** A case-insensitive search for "template" in `src/` finds no item or holdings templates. Every hit is one of these:
+- A case-insensitive search for "template" in `src/` finds no item or holdings templates. Every hit is one of these:
   - (a) ControlledVocab's `itemTemplate`, defaults for a new reference-data row, in 26 files;
   - (b) search query templates, `SINGLE_ITEM_QUERY_TEMPLATES` (`src/constants.js:200`) and `queryTemplate` in `src/filterConfig.js`;
   - (c) mod-orders order-template permissions (`package.json:811-812`).
-- **Confirmed.** Neither "UIIN-680" nor "item template" appears anywhere in the repo, including `CHANGELOG.md` and the translations.
-- **Confirmed.** MARC templates and editing are not in ui-inventory. They are delegated to the ui-quick-marc module through `<Pluggable type="quick-marc" action="create" ...>` from `@folio/stripes/core` (`src/routes/CreateMarcBibRoute/CreateMarcBibRoute.js`, routes `src/index.js:174-190`).
+- Neither "UIIN-680" nor "item template" appears anywhere in the repo, including `CHANGELOG.md` and the translations.
+- MARC templates and editing are not in ui-inventory. They are delegated to the ui-quick-marc module through `<Pluggable type="quick-marc" action="create" ...>` from `@folio/stripes/core` (`src/routes/CreateMarcBibRoute/CreateMarcBibRoute.js`, routes `src/index.js:174-190`).
   - This is a possible route for a separate templates module (a plugin), but the plugin slot would have to exist inside `ItemForm`.
-- **Confirmed. The best storage precedent is mod-settings `settings/entries` with `scope` + `key`:**
+- **The best storage precedent is mod-settings `settings/entries` with `scope` + `key`:**
   - number generator options: scope `ui-inventory.number-generator-settings.manage`;
   - tags: `scope==ui-tags.tags.manage and key==tags_enabled`, `src/constants.js:293-294`;
   - read through react-query plus `useOkapiKy`.
-- **Confirmed. No per-user (`userId`) mod-settings entry is used anywhere in ui-inventory.** Every use is a global scope. Per-user defaults (R5) would be a new pattern for this module. That mod-settings supports per-user entries at all is Assumed, from mod-settings' design, and was not read here.
+- **No per-user (`userId`) mod-settings entry is used anywhere in ui-inventory.** Every use is a global scope. Per-user defaults (R5) would be a new pattern for this module. That mod-settings supports per-user entries at all is assumed, from mod-settings' design, and was not read here.
 
 ## 5. Reference data and disabled values (R3, R15)
 
-- **Confirmed.** `src/providers/DataProvider.js` (a stripes-connect manifest, `:93-218`) loads `loanTypes`, `itemNoteTypes`, `callNumberTypes`, `electronicAccessRelationships`, `itemDamagedStatuses` and others with `limit=1000`.
-  - It merges them with `useCommonData()` from `@folio/stripes-inventory-components`, which presumably supplies material types, locations and statistical codes (Assumed).
+- `src/providers/DataProvider.js` (a stripes-connect manifest, `:93-218`) loads `loanTypes`, `itemNoteTypes`, `callNumberTypes`, `electronicAccessRelationships`, `itemDamagedStatuses` and others with `limit=1000`.
+  - It merges them with `useCommonData()` from `@folio/stripes-inventory-components`, which presumably supplies material types, locations and statistical codes (assumed).
   - It renders nothing until everything is loaded (`:77`).
   - The result reaches the form as `referenceTables` (`ItemForm.js:304-314`).
-- **Confirmed.** Options are built as `{ label: t.name, value: t.id }` and passed as `dataOptions` (`ItemForm.js:329-382`).
-- **Confirmed.** Statistical code labels read "type: code - name".
-- **Confirmed. Material types, loan types and note types have no active or inactive flag anywhere in ui-inventory.** Nothing filters or disables them.
-- **Confirmed. Only locations have one** (`isActive`). `src/edit/common/LocationSelectionWithCheck.js:36-56` asks for confirmation (`ui-inventory.location.confirm.inactive.*`) before an inactive location is chosen. The check is in the select handler only.
+- Options are built as `{ label: t.name, value: t.id }` and passed as `dataOptions` (`ItemForm.js:329-382`).
+- Statistical code labels read "type: code - name".
+- **Material types, loan types and note types have no active or inactive flag anywhere in ui-inventory.** Nothing filters or disables them.
+- **Only locations have one** (`isActive`). `src/edit/common/LocationSelectionWithCheck.js:36-56` asks for confirmation (`ui-inventory.location.confirm.inactive.*`) before an inactive location is chosen. The check is in the select handler only.
 - Consequence: the prototype's "disable the loan type Reading room" (R15) has **no matching FOLIO concept** for loan types. In real FOLIO the comparable cases are a **deleted** loan type, which leaves a template holding an id that no longer exists, or an **inactive location**. The R15 demo should be reframed that way.
 
 ## 6. Translations and permissions
 
-- **Confirmed.** `translations/ui-inventory/en.json` is flat with no prefix (for example `"materialTypes": "Material types"`). The code always uses the prefixed id, `ui-inventory.materialTypes`. That the build adds the prefix is Assumed.
-- **Confirmed.** Example keys: `addItem`, `itemRecord`, `administrativeData`, `itemData`, `enumerationData`, `condition`, `itemNotes`, `item.loanAndAvailability`, `location`, `electronicAccess`, `materialType`, `loanTypePermanent`, `selectMaterialType`, `selectLoanType`, `barcode`, `accessionNumber`, `holdingsTitle`, `item.successfullySaved`, `barcodeTaken`, `selectToContinue`, `items`, `settings.heading.general`.
-- **Confirmed.** Shared keys come from Stripes: `stripes-components.saveAndClose`, `stripes-components.saveAndKeepEditing`, `stripes-components.cancel`.
-- **Confirmed.** Permission sets live in `package.json` under `stripes.permissionSets`. Each entry has `permissionName`, `displayName`, `subPermissions`, `visible` and optionally `replaces`.
+- `translations/ui-inventory/en.json` is flat with no prefix (for example `"materialTypes": "Material types"`). The code always uses the prefixed id, `ui-inventory.materialTypes`. That the build adds the prefix is assumed.
+- Example keys: `addItem`, `itemRecord`, `administrativeData`, `itemData`, `enumerationData`, `condition`, `itemNotes`, `item.loanAndAvailability`, `location`, `electronicAccess`, `materialType`, `loanTypePermanent`, `selectMaterialType`, `selectLoanType`, `barcode`, `accessionNumber`, `holdingsTitle`, `item.successfullySaved`, `barcodeTaken`, `selectToContinue`, `items`, `settings.heading.general`.
+- Shared keys come from Stripes: `stripes-components.saveAndClose`, `stripes-components.saveAndKeepEditing`, `stripes-components.cancel`.
+- Permission sets live in `package.json` under `stripes.permissionSets`. Each entry has `permissionName`, `displayName`, `subPermissions`, `visible` and optionally `replaces`.
   - Settings naming: `ui-inventory.settings.<kebab-name>[.view|.edit|.create|.delete|.manage]`. Display names start with "Settings (Inventory): ".
   - The closest model for templates is `ui-inventory.settings.instance-custom-links.view/.edit/.create/.delete/.manage` (`package.json:464-502`).
   - mod-settings access is granted through hidden permissions `mod-settings.global.read.<scope>` and `mod-settings.global.write.<scope>`, bundled into a visible one (`package.json:637-659`).
-- **Confirmed.** Item creation needs `ui-inventory.item.create` ("Inventory: View, create items", `package.json:821`).
-- **Confirmed.** `okapiInterfaces` includes `"settings": "1.1"` and `"inventory": "10.10 … 14.0"`.
+- Item creation needs `ui-inventory.item.create` ("Inventory: View, create items", `package.json:821`).
+- `okapiInterfaces` includes `"settings": "1.1"` and `"inventory": "10.10 … 14.0"`.
 
 ## 7. Stripes components per prototype control
 
-Paths are `stripes-components/lib/...`. All export names Confirmed in `index.js`.
+Paths are `stripes-components/lib/...`. Export names are from `index.js`.
 
 | Prototype control | Component | Notes for us |
 |---|---|---|
 | Full-screen form and pages | `Paneset`, `Pane`, `PaneFooter`, `PaneMenu` | `Pane` needs `defaultWidth` (required) |
 | Form sections | `AccordionStatus`, `ExpandAllButton`, `AccordionSet`, `Accordion` | Accordion inside an AccordionSet renders `null` until registered, one tick after mount (`Accordion.js:127, 187, 205`). Default heading level is 3 |
 | Text fields | `TextField`, `TextArea` | Work with final-form `input`/`meta` or plain props. `hasClearIcon` defaults to true. Always render an empty `role="alert"` div (`TextField.js:525-528`) |
-| Lists (material type, loan type…) | `Select` with `dataOptions` | ui-inventory uses Select for these, not Selection (Confirmed, `ItemForm.js:663-681, 937-976`). Errors show only when `meta.touched` |
+| Lists (material type, loan type…) | `Select` with `dataOptions` | ui-inventory uses Select for these, not Selection (`ItemForm.js:663-681, 937-976`). Errors show only when `meta.touched` |
 | Statistical codes | `Selection` (filterable) inside `RepeatableField` | as in ui-inventory |
 | Repeatable rows | `RepeatableField` | `fields`, `onAdd`, `renderField` required. Works with final-form-arrays |
 | Checkboxes and radios | `Checkbox`, `RadioButton`, `RadioButtonGroup` | the radio input is visually hidden under its label |
@@ -190,7 +187,7 @@ Paths are `stripes-components/lib/...`. All export names Confirmed in `index.js`
 | Headings, read-only values, tags | `Headline`, `KeyValue`, `Badge`, `MessageBanner` | MessageBanner always wraps itself in `role="alert"` |
 | Layout grid | `Row`, `Col` | flexboxgrid2 |
 
-**Context needs (Confirmed):**
+**What the components need from the page:**
 - No component imports stripes-core, `useStripes` or react-redux.
 - Required:
   - an `IntlProvider` with `stripes-components.*` messages;
@@ -202,7 +199,7 @@ Paths are `stripes-components/lib/...`. All export names Confirmed in `index.js`
 
 ## 8. Can real Stripes components run here?
 
-**Confirmed by running.** This prototype already does it: `main`, built and deployed today, renders `@folio/stripes-components` 13.0.11 inside Vite with no stripes-core. What it took (`vite-stripes.ts`, `src/main.tsx`, `index.html`):
+Yes. This prototype renders `@folio/stripes-components` (13.0.11 at first, 13.1.2 now) inside Vite without stripes-core. What it took (`vite-stripes.ts`, `src/main.tsx`, `index.html`):
 
 1. The package from FOLIO's registry (`.npmrc`), plus peer dependencies react-intl 6, react-router-dom 5, react-redux 8, redux 4 and moment.
 2. A Vite plugin:
@@ -226,20 +223,18 @@ What cannot work without a real platform:
 
 ## 9. Risks for a Template menu, "From template" tags and prefill
 
-Most valuable section. All points are Confirmed in code unless marked.
-
 1. **Prefill and Save conflict.**
    - If a template is applied through `initialValues`, the form is pristine, so both Save buttons and the keyboard shortcut are disabled (`ItemForm.js:263, 274, 397`). R10 then fails.
-   - If it is applied with `form.change` or `updateValue` after mount, the form is dirty. Save works, but `navigationCheck: true` will warn "unsaved changes" on Cancel even when the cataloger typed nothing. The warning behaviour is in stripes-final-form (Assumed).
+   - If it is applied with `form.change` or `updateValue` after mount, the form is dirty. Save works, but `navigationCheck: true` will warn "unsaved changes" on Cancel even when the cataloger typed nothing. The warning behaviour is in stripes-final-form (assumed).
    - The `copy` prop is an existing escape hatch, but the shortcut ignores it.
    - The real change needs a decision on the rule. One option is "enabled when pristine but a template is applied", with the navigation check suppressed until a field changes.
 2. **"From template" tags need their own state.** final-form tracks `pristine` against `initialValues`, not against "the value the template set".
-   - If templates go into `initialValues`, per-field `meta.pristine` works as the "From template" flag, and a tag disappears on edit (Assumed, standard final-form behaviour).
+   - If templates go into `initialValues`, per-field `meta.pristine` works as the "From template" flag, and a tag disappears on edit (assumed, standard final-form behaviour).
    - If they are applied with `change()`, the module must keep its own record of which fields came from the template.
 3. **Switching template resets the form.**
-   - Changing `initialValues` after mount re-initializes the form. `keepDirtyOnReinitialize` is not set, so typed values are lost (Assumed, final-form defaults).
+   - Changing `initialValues` after mount re-initializes the form. `keepDirtyOnReinitialize` is not set, so typed values are lost (assumed, final-form defaults).
    - "Keep my values" needs either `keepDirtyOnReinitialize` or a manual merge.
-   - CreateItem memoizes `initialValues` on `holding.id`, and ItemForm is keyed on it (Confirmed). The template id would have to join that dependency.
+   - CreateItem memoizes `initialValues` on `holding.id`, and ItemForm is keyed on it. The template id would have to join that dependency.
 4. **Barcode check is skipped for the initial value.** `validateBarcode` skips the uniqueness check when `barcode === initialValues.barcode` (`:135`). A template must never put a barcode into `initialValues`. This matches R4, and DuplicateItem's stripped list confirms which fields are copy-specific: `OMITTED_INITIAL_FIELDS = ['id','hrid','order','barcode','lastCheckIn']` (`DuplicateItem.js:33`).
 5. **There is no slot for the menu.**
    - `ItemForm` has no subheader area. Adding the Template menu means changing `ItemForm` itself (for example above the h2 `itemRecord`, `:511-519`, or in the `Pane` header) and `CreateItem` (to load templates and the user's default).
@@ -266,7 +261,7 @@ Most valuable section. All points are Confirmed in code unless marked.
 
 ## 10. Stage 1 result compared with these notes
 
-Stage 1 (branch `stage1-add-item-spike`) rebuilt Add item and the template editor on react-final-form. This section lists where the result now matches the code above and where it still differs.
+After Stage 1 (branch `stage1-add-item-spike`), Add item and the template editor run on react-final-form. Below is what now matches the code above, and what still doesn't.
 
 ### Matches
 
@@ -303,7 +298,7 @@ Stage 1 (branch `stage1-add-item-spike`) rebuilt Add item and the template edito
 | 14 | Statistical code labels | "type: code - name" | "code - name" | sample data has no code types |
 | 15 | Call number fields | trimmed on blur | not trimmed on blur | small; not done |
 | 16 | Effective location and call number | shown on edit | not shown | create form only |
-| 17 | Settings page | `EntryManager` (stripes-smart-components) with a NavList of entries and stripes-connect saving | rebuilt from Stripes panes: an MCL with the columns the project brief asks for (Name, Material type, Permanent loan type, My default), opened from a button in the Name cell, a detail pane and the editor | EntryManager needs stripes-connect; MCL clickable rows fail axe (see docs/accessibility.md) |
+| 17 | Settings page | `EntryManager` (stripes-smart-components) with a NavList of entries and stripes-connect saving | rebuilt from Stripes panes: an MCL with the agreed columns (Name, Material type, Permanent loan type, My default), opened from a button in the Name cell, a detail pane and the editor | EntryManager needs stripes-connect; MCL clickable rows fail axe (see docs/accessibility.md) |
 | 18 | Settings group | no "Templates" group | a proposed "Templates" group | new |
 | 19 | Reference ids | UUIDs from the tenant | ids made up from names (`mt-book`, `lt-can-circulate`); templates still store names and are converted when the form opens | storing ids in templates is left for Stage 2 |
 | 20 | Deleted reference values | not handled: a template would hold an id that no longer exists | left blank with a message; a deleted value stays listed only when the item already had it | R15 |

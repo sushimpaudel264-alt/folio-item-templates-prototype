@@ -9,7 +9,7 @@ import { setLeaveGuard } from "../state/store";
 import { Button } from "../stripes";
 
 /**
- * STAND-IN for `stripesFinalForm` from `@folio/stripes/final-form` (stripes-final-form), which ui-inventory wraps
+ * Stand-in for `stripesFinalForm` from `@folio/stripes/final-form` (stripes-final-form), which ui-inventory wraps
  * ItemForm in: `stripesFinalForm({ validate, mutators, navigationCheck: true })(ItemForm)` (ItemForm.js:1099).
  *
  * What it keeps: react-final-form's <Form> with `arrayMutators` (needed by the FieldArray-based repeatable
